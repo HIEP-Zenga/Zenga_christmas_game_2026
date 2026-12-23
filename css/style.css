@@ -60,6 +60,7 @@ main{position:relative;min-height:100vh}
 .tabs b{display:block;font-size:17px}.tabs .on{background:#fff;color:var(--ink)}.tabs svg{width:36px;flex:none}
 .stage{width:100%;max-width:1040px;display:grid;grid-template-columns:minmax(0,720px);justify-content:center}
 .after{display:grid;gap:10px;justify-items:center;text-align:center;border-top:2px dashed var(--line);padding-top:18px;margin-top:6px}.pass .second{justify-self:center}
+.count{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;font-weight:700}.count b{font:800 24px/1 Grandstander,sans-serif;font-variant-numeric:tabular-nums;display:inline-block;min-width:54px;position:relative;top:2px}.count div{height:10px;border-radius:5px;background:var(--blush);overflow:hidden}.count i{display:block;height:100%;border-radius:5px;background:var(--green)}.count.low{color:var(--red)}.count.low i{background:var(--red)}
 .role{font-weight:700;color:var(--green);margin-top:-8px}.story{color:var(--soft)}
 .zone{position:relative;display:grid;gap:16px;justify-items:center}.zone .do,.zone .clues,.zone .small{justify-self:stretch}
 .do{font-size:17px}
