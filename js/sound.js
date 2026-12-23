@@ -16,7 +16,7 @@ const Sound = (() => {
   const ding = (f, at, len) => { note(f, at, len); note(f * 2.76, at, .35, 'sine', .05); };
   const hz = n => 440 * 2 ** ((n - 69) / 12);
   return {
-    bell: i => ding(hz([72, 74, 76, 79, 81, 84][i])),
+    bell: i => ding(hz([72, 74, 76, 79, 81, 84, 86][i])),
     tap: () => note(660, 0, .09, 'triangle', .07),
     bad: () => { note(150, 0, .3, 'square', .06); note(110, .12, .4, 'square', .06); },
     good: () => [72, 76, 79, 84].forEach((n, i) => ding(hz(n), i * .1)),

@@ -1,6 +1,6 @@
 // Chơi trọn ván bằng trình duyệt thật: node tests/play.js [thư mục lưu ảnh]
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
-const root = path.join(__dirname, '..'), out = process.argv[2], P = require('../js/puzzles.js');
+const root = path.join(__dirname, '..'), out = process.argv[2], P = require('../js/puzzles.js'), EVENT = require('../js/event.js');
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.woff2': 'font/woff2' };
 const srv = http.createServer((q, r) => { const f = path.join(root, q.url === '/' ? 'index.html' : q.url.split('?')[0]); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': types[path.extname(f)] || 'text/plain' }); r.end(b); }); });
 const tap = (p, a, v) => p.click(`[data-a="${a}"][data-v="${v}"]`);
@@ -12,12 +12,24 @@ async function solve(p, st, wrongFirst) {
     for (const i of d.order) await tap(p, 'bell', i);
   }
   if (st.kind === 'maze') {
-    const back = P.distances(d.walls, d.goal); let [x, y] = d.start;
-    while (back[[x, y]]) { const [k, v] = Object.entries(P.DIRS).find(([, [a, b]]) => back[[x + a, y + b]] === back[[x, y]] - 1 && !d.walls.includes(P.wallKey(x, y, a, b))); await tap(p, 'move', k); x += v[0]; y += v[1]; }
+    let [x, y] = d.start;
+    for (const to of [d.key, d.goal]) {
+      const back = P.distances(d.walls, to);
+      while (back[[x, y]]) {
+        const [k, v] = Object.entries(P.DIRS).find(([, [a, b]]) => back[[x + a, y + b]] === back[[x, y]] - 1 && !d.walls.includes(P.wallKey(x, y, a, b)));
+        await tap(p, 'move', k); x += v[0]; y += v[1];
+        if (await p.$('.won')) return; // đi ngang qua la bàn khi đã có chìa
+      }
+    }
   }
   if (st.kind === 'elves') { for (const i of d.guilty) await tap(p, 'sus', i); await tap(p, 'accuse', ''); }
   if (st.kind === 'scale') for (const c of d.answer) await tap(p, 'num', c);
-  if (st.kind === 'flakes') { for (let i = 0; i < 9; i++) { await tap(p, 'cell', i); await tap(p, 'flake', d.grid[i]); } await tap(p, 'open', ''); }
+  if (st.kind === 'wires') {
+    const set = async a => { for (let i = 0; i < 6; i++) await tap(p, 'mode', i + a[i]); await tap(p, 'power', ''); };
+    if (wrongFirst) { await set(d.answer.map(m => m === 'on' ? 'off' : 'on')); await p.waitForSelector('.ice'); await p.waitForSelector('.ice', { state: 'detached', timeout: 14000 }); }
+    await set(d.answer);
+  }
+  if (st.kind === 'tickets') { for (const [i, v] of d.answer.entries()) { await tap(p, 'lock', i); for (const c of String(v)) await tap(p, 'dig', c); } await tap(p, 'scan', ''); }
 }
 const word = async (p, g) => { const used = []; for (const c of g.word) { const i = g.letters.findIndex((x, k) => x === c && !used.includes(k)); used.push(i); await tap(p, 'tile', i); } };
 (async () => {
@@ -25,25 +37,33 @@ const word = async (p, g) => { const used = []; for (const c of g.word) { const 
   const b = await chromium.launch(), errs = [];
   const open = async (w, h, u) => { const c = await b.newContext({ viewport: { width: w, height: h } }), p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text())); await p.goto(u); return p; };
   const shot = (p, n) => out && p.screenshot({ path: path.join(out, n + '.png'), fullPage: true });
-  for (const n of [2, 3, 4]) {
-    const host = await open(1280, 800, url); if (n === 2) await shot(host, 'home-pc');
-    await tap(host, 'create', n); const code = (await host.textContent('.code')).trim(), g = P.game(code);
-    const ps = [host]; for (let i = 1; i < n; i++) ps.push(await open(i === 1 ? 390 : 360, i === 1 ? 844 : 640, url + '#' + code));
-    if (n === 4) { await shot(host, 'lobby-pc'); await shot(ps[1], 'lobby-phone'); }
-    for (let i = 0; i < n; i++) { await tap(ps[i], 'pick', i); await tap(ps[i], 'go', ''); }
+  const team = async (t, wrong) => {
+    const g = P.game(t.seed, t.tickets), pic = wrong, ps = [];
+    for (const [i, n] of t.tickets.entries()) {
+      const p = await open(...[[1280, 800], [390, 844], [360, 640], [768, 1024]][i], url); ps.push(p);
+      if (pic && i < 2) await shot(p, 'home-' + i);
+      if (pic && !i) { await p.fill('#code', '2'); await p.click('#join button'); await p.waitForSelector('.note'); await tap(p, 'board', ''); await wide(p, 'bảng'); await shot(p, 'board'); await tap(p, 'home', ''); }
+      await p.fill('#code', String(n)); await p.click('#join button'); await wide(p, 'đội'); if (!wrong && i < 2) await shot(p, 'team4-' + i); if (pic && i < 2) await shot(p, 'team-' + i);
+    }
+    for (const p of ps) await tap(p, 'go', '');
     for (const [k, st] of g.stages.entries()) {
-      for (const [i, p] of ps.entries()) { await p.waitForSelector('.stage'); await wide(p, st.kind + ' máy ' + i); if (n === 3) await shot(p, `${k}-${st.kind}-${i === st.op ? 'op' : 'hand'}-${i ? 'phone' + i : 'pc'}`); }
-      if (n === 2 && k === 1) { await ps[0].reload(); await ps[0].waitForSelector('.stage'); }
-      await solve(ps[st.op], st, n === 2); await ps[st.op].waitForSelector('.won'); if (n === 3 && k === 0) await shot(ps[st.op], 'won');
+      for (const [i, p] of ps.entries()) { await p.waitForSelector('.stage'); await wide(p, st.kind + ' máy ' + i); if (pic) await shot(p, `${k}-${st.kind}-${i === st.op ? 'op' : 'hand'}-${i ? 'phone' + i : 'pc'}`); }
+      const o = ps[st.op];
+      if (wrong && k === 1) { await o.evaluate(() => { const s = JSON.parse(localStorage.getItem('noel:run2')); s.since -= 5 * 60e3; localStorage.setItem('noel:run2', JSON.stringify(s)); }); await o.reload(); await tap(o, 'help', ''); await o.waitForSelector('.aid'); await shot(o, 'help'); }
+      await solve(o, st, wrong); await o.waitForSelector('.won');
       for (const [i, p] of ps.entries()) if (i !== st.op) { for (const c of st.pass) await tap(p, 'pass', c); await p.waitForSelector('.won'); }
       for (const p of ps) await tap(p, 'next', '');
     }
-    for (const [i, p] of ps.entries()) { if (n === 3) await shot(p, 'final-' + i); await wide(p, 'final'); await word(p, g); await p.waitForSelector('.ending'); await wide(p, 'end'); if (n === 3) await shot(p, 'end-' + i); }
-    console.log(`Đạt: đội ${n} người chơi trọn ván ${code}`);
-  }
-  const p = await open(390, 844, url); await shot(p, 'home-phone'); await wide(p, 'home'); await tap(p, 'solo', '');
-  const g = P.game(await p.evaluate(() => JSON.parse(localStorage.getItem('noel:run')).code));
-  for (const [k, st] of g.stages.entries()) { if (!k) { await tap(p, 'seat', (st.op + 1) % 3); await shot(p, 'solo-hand'); await tap(p, 'seat', st.op); } await solve(p, st); await tap(p, 'next', ''); }
-  await word(p, g); await p.waitForSelector('.ending'); console.log('Đạt: chơi chung một máy');
+    for (const [i, p] of ps.entries()) { if (pic) await shot(p, 'final-' + i); await wide(p, 'cuối'); await word(p, g); await p.waitForSelector('.ending'); await wide(p, 'kết'); if (pic) await shot(p, 'end-' + i); await p.context().close(); }
+    console.log(`Đạt: đội ${t.id} (${t.tickets.length} người) chơi trọn ván`);
+  };
+  const alone = async () => {
+    const p = await open(390, 844, url); await tap(p, 'solo', '');
+    const run = await p.evaluate(() => JSON.parse(localStorage.getItem('noel:run2'))), g = P.game(run.seed, run.tickets);
+    for (const [k, st] of g.stages.entries()) { if (!k) { await tap(p, 'seat', (st.op + 1) % 3); await shot(p, 'solo-hand'); await tap(p, 'seat', st.op); } await wide(p, 'thử'); await solve(p, st); await tap(p, 'next', ''); }
+    await word(p, g); await p.waitForSelector('.ending'); console.log('Đạt: chơi thử một mình');
+  };
+  const T = P.teams(EVENT);
+  await Promise.all([team(T[0], true), alone(), ...T.slice(1).map(t => team(t, false))]);
   assert.deepStrictEqual(errs, []); await b.close(); srv.close();
 })().catch(e => { console.error(e); process.exit(1); });

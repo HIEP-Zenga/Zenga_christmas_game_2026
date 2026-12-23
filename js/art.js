@@ -27,7 +27,8 @@ const Art = (() => {
   const SCARF = { yellow: ['#f0b429', '#cf8f1a'], white: ['#ffffff', '#dccdd0'] };
   const elfBody = e => {
     const [h, hd] = HAT[e.hat], s = SCARF[e.scarf];
-    return `<path d="M18 122c0-22 14-31 32-31s32 9 32 31z" fill="#5a7f86"/><path d="M54 91c16 1 28 10 28 31H60c4-12 1-22-6-31z" fill="#43656c"/>
+    const [c, cd] = e.coat === 'orange' ? ['#ee7a22', '#c25c10'] : ['#2f7f97', '#22606f'];
+    return `<path d="M14 122c0-24 16-33 36-33s36 9 36 33z" fill="${c}"/><path d="M54 89c18 1 32 10 32 33H60c4-12 1-24-6-33z" fill="${cd}"/>
     <path d="M25 58 6 50c0 11 8 18 19 17zM75 58l19-8c0 11-8 18-19 17z" fill="#eebb96"/>
     <circle cx="50" cy="63" r="27" fill="#f7cfae"/><path d="M59 38a27 27 0 0 1 0 51c10-16 10-36 0-51z" fill="#eebb96"/>
     ${e.beard ? '<path d="M24 66c0 26 13 40 26 40s26-14 26-40c-6 8-14 5-26 5s-20 3-26-5z" fill="#fff"/><path d="M58 71c10 0 13 1 18-5 0 24-11 38-23 40 8-10 10-22 5-35z" fill="#e6d8da"/>' : ''}
@@ -47,26 +48,29 @@ const Art = (() => {
     { name: 'Tuyết', e: { hat: 'red', scarf: 'white', beard: true, glasses: true } },
   ];
 
-  // Tám bông tuyết cố tình na ná nhau để đội phải tả cho khéo
-  const FL = [
-    ['hex', 'fork', 'dot'], ['hex', 'fork', 'gem'], ['ring', 'fork', 'dot'], ['ring', 'bars', 'gem'],
-    ['star', 'bars', 'dot'], ['star', 'fork', 'bar'], ['hex', 'bars', 'bar'], ['ring', 'curl', 'bar'],
-  ];
-  const flake = i => {
-    const [c, a, t] = FL[i];
-    const arm = `<path d="M50 50V14"/>` +
-      { fork: '<path d="M50 32l-10-9M50 32l10-9"/>', bars: '<path d="M41 32h18M44 24h12"/>', curl: '<path d="M50 34c-10 0-12-6-9-11M50 34c10 0 12-6 9-11"/>' }[a] +
-      { dot: '<circle cx="50" cy="10" r="4.5" fill="currentColor" stroke="none"/>', gem: '<path d="M50 3l6 8-6 8-6-8z" fill="#fff"/>', bar: '<path d="M42 11h16"/>' }[t];
-    const mid = { hex: '<path d="M50 37l11 6.500v13L50 63l-11-6.500v-13z" fill="currentColor"/>', ring: '<circle cx="50" cy="50" r="11" fill="#fff"/>', star: '<path d="M50 34l5 11h11l-8 8 3 12-11-6-11 6 3-12-8-8h11z" fill="#fff"/>' }[c];
-    return svg('0 0 100 100', `<g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${[0, 60, 120, 180, 240, 300].map(d => `<g transform="rotate(${d} 50 50)">${arm}</g>`).join('')}${mid}</g>`, 'flake');
+  // Một dây đèn: phích cắm bên trái, bóng đèn dọc theo dây
+  const LAMP = { red: ['#d3213c', '#a3142b'], yellow: ['#f0b429', '#cf8f1a'], green: ['#2c8a57', '#1c6640'], blue: ['#2f74c9', '#2259a0'] };
+  const wire = w => {
+    const [c, d] = LAMP[w.color], step = 236 / w.bulbs;
+    const plug = { round: '<circle cx="24" cy="30" r="17"/>', square: '<rect x="8" y="14" width="32" height="32" rx="3"/>', star: '<path d="M24 9l6.5 13.5 14.5 2-10.5 10 2.5 14.500L24 42l-13 7 2.5-14.500L3 24.500l14.5-2z"/>' }[w.plug];
+    let x = 48, line = `M44 30H48`, bulbs = '';
+    for (let i = 0; i < w.bulbs; i++) {
+      line += `Q${x + step / 2} 12 ${x + step} 22`;
+      bulbs += `<g transform="translate(${x + step / 2} 17)"><rect x="-5" y="-2" width="10" height="9" rx="2" fill="#3a0a1c"/><path d="M0 34c-8-6-10-12-10-17A10 10 0 0 1 10 17c0 5-2 11-10 17z" fill="${c}"/><path d="M2 7c5 1 8 5 8 10 0 5-2 11-10 17 5-9 6-18 2-27z" fill="${d}"/></g>`;
+      x += step;
+    }
+    return svg('0 0 290 58', `<g fill="#3a0a1c">${plug}</g><path d="M19 24v10M29 24v10" stroke="#fff" stroke-width="3"/><path d="${line}" fill="none" stroke="#3a0a1c" stroke-width="3.5"/>${bulbs}`, 'wire');
   };
+  const ticket = (n, cls = 'ticket') => svg('0 0 120 70', `<path d="M8 4h104a4 4 0 0 1 4 4v17a10 10 0 0 0 0 20v17a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V45a10 10 0 0 0 0-20V8a4 4 0 0 1 4-4z" fill="#f0b429"/><path d="M88 4h24a4 4 0 0 1 4 4v17a10 10 0 0 0 0 20v17a4 4 0 0 1-4 4H88z" fill="#d8942a"/><path d="M88 10v52" stroke="#3a0a1c" stroke-width="2.5" stroke-dasharray="5 5"/><text x="47" y="50" text-anchor="middle" font-family="Grandstander, sans-serif" font-weight="800" font-size="40" fill="#3a0a1c">${n}</text><path d="M102 25l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#fff"/>`, cls, 'Vé số ' + n);
+  const key = svg('0 0 64 64', '<circle cx="20" cy="32" r="13" fill="none" stroke="#d8942a" stroke-width="8"/><path d="M32 32h28M50 32v12M58 32v9" stroke="#d8942a" stroke-width="8" fill="none"/>', 'sled');
 
   const RELIC = {
     bells: ICON.bell,
     maze: `<circle cx="32" cy="34" r="26" fill="#b8792a"/><circle cx="32" cy="34" r="20" fill="#fff7f0"/><path d="M32 14v4M32 50v4M12 34h4M48 34h4" stroke="#6b2438" stroke-width="3"/><path d="M32 18l6 16H26z" fill="#d3213c"/><path d="M32 50l6-16H26z" fill="#5a7f86"/><circle cx="32" cy="34" r="3" fill="#3a0a1c"/><rect x="27" y="2" width="10" height="8" rx="3" fill="#8a5a17"/>`,
     elves: `<path d="M14 10h36v44H14z" fill="#fff4de"/><path d="M38 10h12v44H34c6-14 7-30 4-44z" fill="#f0dcb8"/><rect x="8" y="4" width="48" height="10" rx="5" fill="#d3213c"/><rect x="8" y="50" width="48" height="10" rx="5" fill="#d3213c"/><path d="M27 22h16M27 31h16M27 40h12" stroke="#6b2438" stroke-width="3" stroke-linecap="round"/><path d="M18 22l2 2 4-4M18 31l2 2 4-4M18 40l2 2 4-4" stroke="#2c8a57" stroke-width="2.5" fill="none"/>`,
     scale: `<path d="M22 18C6 30 4 60 14 60h36c10 0 8-30-8-42z" fill="#d3213c"/><path d="M36 18h6c16 12 18 42 8 42H38c10-14 8-30-2-42z" fill="#a3142b"/><path d="M20 4c4 4 20 4 24 0l-3 14H23z" fill="#d3213c"/><rect x="18" y="15" width="28" height="7" rx="3.5" fill="#f0b429"/><path d="M24 34l3 6 6 1-5 4 1 6-5-3-5 3 1-6-4-4 6-1z" fill="#fff"/>`,
-    flakes: `<path d="M12 50h40l5 11H7z" fill="#8a5a17"/><circle cx="32" cy="29" r="26" fill="#bfe6ee"/><path d="M8 40a26 26 0 0 0 48 0c-14-7-34-7-48 0z" fill="#fff"/><path d="M32 14 22 30h5l-7 11h24l-7-11h5z" fill="#2c8a57"/><path d="M14 22c2-6 6-10 11-12" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/>`,
+    wires: ICON.star,
+    tickets: `<path d="M12 50h40l5 11H7z" fill="#8a5a17"/><circle cx="32" cy="29" r="26" fill="#bfe6ee"/><path d="M8 40a26 26 0 0 0 48 0c-14-7-34-7-48 0z" fill="#fff"/><path d="M32 14 22 30h5l-7 11h24l-7-11h5z" fill="#2c8a57"/><path d="M14 22c2-6 6-10 11-12" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/>`,
   };
   const relic = (k, cls = 'relic-art') => svg('0 0 64 64', RELIC[k], cls);
   const sled = svg('0 0 64 64', `<path d="M10 24h30c8 0 12-6 14-12l5 2c-2 12-8 24-20 24H16z" fill="#d3213c"/><path d="M12 14h20v12H12z" fill="#2c8a57"/><path d="M20 14h4v12h-4z" fill="#f0b429"/><path d="M4 50h46c6 0 9-3 9-8M18 38v12M40 38v12" fill="none" stroke="#8a5a17" stroke-width="4" stroke-linecap="round"/>`, 'sled');
@@ -120,5 +124,5 @@ const Art = (() => {
     ${TEAM.map((t, i) => `<g transform="translate(${585 + i * 98} ${612 + (i % 2) * 14}) scale(.95)">${elfBody(t.e)}</g>`).join('')}
     <path d="M-400 740c300-34 560 6 800-6s460-20 800 0 300 0 400-10v400H-400z" fill="#fff"/>`;
 
-  return { svg, icon, bell, elf, TEAM, flake, relic, sled, scene };
+  return { svg, icon, bell, elf, TEAM, wire, ticket, key, relic, sled, scene };
 })();

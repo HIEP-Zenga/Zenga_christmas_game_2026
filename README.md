@@ -1,25 +1,31 @@
 # Giải cứu ông già Noel
 
-Game web giải đố hợp sức cho đội 2 đến 4 người. Vua Băng bắt cóc ông già Noel. Cả đội vượt 5 thử thách, thu thập 5 kỷ vật Giáng sinh, rồi ghép 5 chữ cái trên kỷ vật để mở cửa phòng giam.
+Game web giải đố hợp sức cho đội 3 người. Vua Băng bắt cóc ông già Noel. Cả đội vượt 6 thử thách, thu thập 6 kỷ vật Giáng sinh, rồi ghép 6 chữ cái trên kỷ vật để mở cửa phòng giam. Thiết kế cho khoảng 15 phút.
 
-## Chơi thử
+## Cách chơi
 
-Mở `index.html` bằng trình duyệt. Không cần cài đặt hay build.
+1. Mỗi người mở game trên máy của mình và nhập số vé bốc thăm. Game báo đội và số vé của đồng đội.
+2. Cả đội đếm ba hai một rồi cùng bấm Bắt đầu.
+3. Mỗi màn có một người mở khoá, những người khác giữ manh mối. Chỉ được nói, không giơ màn hình.
 
-- **Mỗi người một máy:** một người bấm số người để lập phòng, những người khác nhập mã phòng. Mỗi người chọn một yêu tinh, đếm ba hai một rồi cùng bấm Bắt đầu.
-- **Chung một máy:** bấm "Chơi chung trên một máy" rồi đổi vai bằng các thẻ phía trên.
-
-## Vì sao không cần máy chủ
-
-Mã phòng (ví dụ `3KTRX`: 3 người, ván KTRX) sinh ra toàn bộ câu đố, nên mọi máy cùng mã có cùng một ván. Các máy không nối với nhau: người mở khoá đọc ba biểu tượng cho đồng đội nhập để cả đội cùng sang màn. Vì vậy đồng hồ cũng chạy riêng trên từng máy.
+Bảng chia đội để chiếu lên màn hình lớn: thêm `#bang` vào cuối link. Muốn xem thử một mình thì bấm "Chơi thử một mình" (dùng số vé ngẫu nhiên và câu đố khác với các đội).
 
 | Kỷ vật | Người mở khoá | Người giữ manh mối |
 |---|---|---|
-| Chuông tuần lộc | Rung sáu chuông | Có manh mối về thứ tự |
-| La bàn Bắc Cực | Lái xe trượt, không thấy vách | Thấy vách băng và la bàn |
-| Danh sách trẻ ngoan | Nhìn 12 yêu tinh | Nhớ đặc điểm ba kẻ tiếp tay |
-| Túi quà không đáy | Nhập mã bốn số | Có các phép cân |
-| Quả cầu tuyết | Xếp chín bông tuyết | Thấy hoa văn mẫu |
+| Chuông tuần lộc | Rung bảy chuông | Có manh mối về thứ tự |
+| La bàn Bắc Cực | Lái xe trượt, không thấy vách | Thấy vách băng, chìa khoá, la bàn |
+| Danh sách trẻ ngoan | Nhìn 18 yêu tinh | Nhớ đặc điểm ba kẻ tiếp tay |
+| Túi quà không đáy | Nhập mã năm số | Có các phép cân |
+| Ngôi sao đỉnh thông | Chỉnh sáu dây đèn | Giữ các luật có thứ tự ưu tiên |
+| Quả cầu tuyết | Nhập số vào máy soát vé | Cách tính từ số vé của cả đội |
+
+Sau 4 phút ở một màn, người mở khoá có nút xin trợ giúp.
+
+## Số vé và chia đội
+
+Sửa trong `js/event.js`: `tickets` là các số vé tham gia, `draw` là lượt bốc (đổi số là chia đội lại). Không ghi tên người vì repo và trang chơi đều công khai. Không cần máy chủ: lượt bốc và số đội sinh ra toàn bộ câu đố, nên mọi máy cùng đội có cùng một ván. Đồng hồ chạy riêng trên từng máy.
+
+Mỗi lần sửa file trong `js/` hoặc `css/`, tăng số `?v=` trong `index.html` để máy người chơi không dùng bản cũ.
 
 ## Link chơi
 
@@ -32,7 +38,7 @@ Link chạy sau khi bật GitHub Pages: vào Settings, Pages, chọn Deploy from
 - `js/puzzles.js`: luật, câu đố, từ khoá cuối và gợi ý
 - `js/app.js`: màn hình, lời thoại, mốc xếp hạng
 - `js/art.js`: hình vẽ SVG. `js/sound.js`: âm thanh. `css/style.css`: giao diện
-- `node tests/puzzles.test.js`: kiểm tra 1.500 ván ngẫu nhiên đều có đúng một đáp án
-- `node tests/play.js`: chơi trọn ván bằng trình duyệt (cần cài Playwright)
+- `node tests/puzzles.test.js`: kiểm tra hơn 400 ván đều có đúng một đáp án
+- `node tests/play.js`: chơi trọn ván của mọi đội bằng trình duyệt (cần cài Playwright)
 
 Phông chữ Grandstander, Be Vietnam Pro (giấy phép OFL, trong `fonts/`). Mã QR: qrcode-generator (MIT).
