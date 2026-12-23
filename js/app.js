@@ -124,9 +124,9 @@
     wires: (d, h) => `<p class="do">Sáu dây đèn đánh số từ trên xuống. Với mỗi dây, luật nào khớp mà có <b>số nhỏ nhất</b> thì theo luật đó. Đồng đội khác giữ các luật còn lại.</p><ul class="clues">${d.hands[h].map(x => `<li><b>Luật ${x.n}</b> ${cap(x.text)}: <b>${P.MODES[x.mode]}</b></li>`).join('')}</ul>`,
     tickets: d => `<p class="do">Mỗi người giữ cách tính một ổ, tính lần lượt từ ổ 1. Hỏi nhau số vé rồi đọc kết quả cho người mở khoá.</p><ul class="clues"><li><b>Ổ ${S.me + 1}</b> ${d.cards[S.me]}</li></ul>`,
   };
-  const passPad = () => { const q = ui.pass || []; return `<div class="card pass"><h2>Mật khẩu kỷ vật</h2><p>Khi mở được khoá, đồng đội sẽ đọc cho bạn ba biểu tượng. Bấm theo thứ tự đó để đi tiếp.</p>
+  const passPad = () => { const q = ui.pass || []; return `<section class="stage"><div class="card pass"><h1>Nhận kỷ vật</h1><p class="role">Vé ${G.tickets[G.stages[S.stage].op]} đọc, bạn bấm</p><p>Bấm ba biểu tượng theo đúng thứ tự đồng đội đọc.</p>${ui.passBad ? '<p class="note" role="alert">Chưa khớp. Nhờ đồng đội đọc lại từ đầu nhé.</p>' : ''}
     <div class="slots" aria-live="polite">${[0, 1, 2].map(i => `<span>${q[i] != null ? A.icon(P.ICONS[q[i]].id) : ''}</span>`).join('')}</div>
-    <div class="icons">${P.ICONS.map((x, i) => btn('pass', i, A.icon(x.id) + `<small>${cap(x.name)}</small>`)).join('')}</div></div>`; };
+    <div class="icons">${P.ICONS.map((x, i) => btn('pass', i, A.icon(x.id) + `<small>${cap(x.name)}</small>`)).join('')}</div>${btn('passing', '', 'Quay lại manh mối', 'second')}</div></section>`; };
 
   const frozen = () => { const t = (S.frozen || 0) - Date.now(); return t > 0 ? `<div class="ice" role="alert"><b>${ui.why || 'Chưa đúng.'}</b><span>Khoá đóng băng <i id="ice">${Math.ceil(t / 1000)}</i> giây. Kiểm tra lại với đồng đội nhé.</span></div>` : ''; };
 
@@ -151,20 +151,21 @@
     const st = G.stages[S.stage], R = RELICS[st.kind], op = S.me === st.op;
     return `<section class="card won">${A.relic(st.kind, 'big')}<h1>${R.name}</h1><p>${R.got}</p>
       <p>Trên kỷ vật khắc chữ <b class="letter">${G.letters[S.stage]}</b></p>
-      ${op && !S.solo ? `<div class="tell"><h2>Đọc cho đồng đội ba biểu tượng này</h2><div class="slots">${st.pass.map(i => `<span>${A.icon(P.ICONS[i].id)}<small>${cap(P.ICONS[i].name)}</small></span>`).join('')}</div></div>` : ''}
+      ${op && !S.solo ? `<div class="tell"><h2>Đọc cho đồng đội ba biểu tượng này</h2><p>Bảo họ bấm nút “Đồng đội đã mở khoá” trước.</p><div class="slots">${st.pass.map(i => `<span>${A.icon(P.ICONS[i].id)}<small>${cap(P.ICONS[i].name)}</small></span>`).join('')}</div></div>` : ''}
       ${btn('next', '', op && !S.solo ? 'Mọi người nhập xong, đi tiếp' : 'Đi tiếp', 'main')}</section>`;
   }
   function play() {
     if (S.stage >= STAGES) return bar() + final();
     if (S.won) return bar() + won();
     const st = G.stages[S.stage], R = RELICS[st.kind], h = P.handOf(st, G.n, S.me), op = h < 0;
+    if (!op && !S.solo && ui.passing) return bar() + passPad();
     const lead = op ? 'Bạn là người mở khoá' : `Bạn giữ manh mối, vé ${G.tickets[st.op]} mở khoá`;
-    return `${bar()}<section class="stage ${op || S.solo ? 'one' : ''}"><div class="card main-card"><h1>${R.title}</h1><p class="role">${lead}</p><p class="story">${R.story}</p>
-      <div class="zone">${op ? OP[st.kind](st.data) + frozen() : HAND[st.kind](st.data, h)}</div>${op ? help(st) : ''}</div>${op || S.solo ? '' : passPad()}</section>`;
+    return `${bar()}<section class="stage"><div class="card main-card"><h1>${R.title}</h1><p class="role">${lead}</p><p class="story">${R.story}</p>
+      <div class="zone">${op ? OP[st.kind](st.data) + frozen() : HAND[st.kind](st.data, h)}</div>${op ? help(st) : S.solo ? '' : `<div class="after"><p>Khi vé ${G.tickets[st.op]} báo đã mở được khoá:</p>${btn('passing', '1', 'Đồng đội đã mở khoá', 'main')}</div>`}</div></section>`;
   }
   function final() {
     const q = ui.fin || [];
-    return `<section class="stage one"><div class="card main-card"><h1>Cửa phòng giam</h1><p class="role">Cả đội cùng mở</p>
+    return `<section class="stage"><div class="card main-card"><h1>Cửa phòng giam</h1><p class="role">Cả đội cùng mở</p>
       <p class="story">Sáu kỷ vật, sáu chữ cái. Xếp lại cho đúng thì cửa mở. Mỗi người giữ gợi ý khác nhau${S.solo ? '' : ', và ai cũng phải nhập trên máy của mình'}.</p>
       <ul class="clues">${G.hints[S.me].map(t => `<li>${t}</li>`).join('')}</ul>
       <div class="zone"><div class="slots word">${[0, 1, 2, 3, 4, 5].map(i => `<span>${q[i] != null ? G.letters[q[i]] : ''}</span>`).join('')}</div>
@@ -278,9 +279,11 @@
       if (bad < 0) return win();
       ui.lock = bad; freeze(8, `Máy kẹt ở ổ ${bad + 1}. Tính lại từ ổ đó nhé.`);
     },
+    passing: v => { ui.passing = !!v; ui.pass = []; ui.passBad = false; },
     pass: v => {
+      ui.passBad = false;
       const q = [...(ui.pass || []), +v]; ui.pass = q; Sound.tap();
-      if (q.length === 3) q.every((x, i) => x === G.stages[S.stage].pass[i]) ? win() : (ui.pass = [], Sound.bad());
+      if (q.length === 3) q.every((x, i) => x === G.stages[S.stage].pass[i]) ? win() : (ui.pass = [], ui.passBad = true, Sound.bad());
     },
     tile: v => {
       ui.fin = [...(ui.fin || []), +v]; Sound.tap();
@@ -291,9 +294,9 @@
   const BLOCKED = ['bell', 'move', 'accuse', 'num', 'mode', 'power', 'dig', 'scan', 'tile', 'sus'];
   function act(a, v) {
     if (S?.frozen > Date.now() && BLOCKED.includes(a)) return;
-    const was = view + (S ? S.stage + '' + S.won + S.end : '');
+    const mark = () => view + (S ? S.stage + '' + S.won + S.end + !!ui.passing : ''), was = mark();
     ACT[a](v); if (view === 'play') save();
-    render(was !== view + (S ? S.stage + '' + S.won + S.end : ''));
+    render(was !== mark());
   }
   app.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) act(b.dataset.a, b.dataset.v); });
   app.addEventListener('submit', e => {

@@ -46,7 +46,7 @@ main{position:relative;min-height:100vh}
 .pick{display:grid;justify-items:center;gap:2px;background:var(--blush);border-radius:16px;padding:10px 6px 6px;border:3px solid transparent}
 .pick.on{border-color:var(--green);background:#e2f2e8}.pick svg{width:min(76px,100%)}
 
-.playing main{display:flex;flex-direction:column;align-items:center;gap:18px;padding:14px 16px 40px;background:radial-gradient(120% 60% at 50% 100%,#f58a83 0,#cf3350 45%,#7d1230 100%) fixed}
+.playing main{display:flex;flex-direction:column;align-items:center;gap:18px;padding:14px 16px 40px;background:radial-gradient(120% 60% at 50% 100%,#f58a83 0,#cf3350 45%,#7d1230 100%)}
 .bar{width:100%;max-width:1040px;display:flex;align-items:center;justify-content:space-between;gap:14px;color:#fff}
 .hud{display:grid;font-size:14px}#time{font-size:28px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
 .tools{display:flex;gap:12px}.warn{color:#ffe08a}
@@ -58,8 +58,8 @@ main{position:relative;min-height:100vh}
 .tabs{display:flex;gap:8px;width:100%;max-width:720px}
 .tabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;background:#5c0b22;color:#fff;border-radius:14px;padding:6px;font-size:15px;line-height:1.15;text-align:left;font-weight:500}
 .tabs b{display:block;font-size:17px}.tabs .on{background:#fff;color:var(--ink)}.tabs svg{width:36px;flex:none}
-.stage{width:100%;max-width:1040px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
-.stage.one{grid-template-columns:minmax(0,720px);justify-content:center}
+.stage{width:100%;max-width:1040px;display:grid;grid-template-columns:minmax(0,720px);justify-content:center}
+.after{display:grid;gap:10px;justify-items:center;text-align:center;border-top:2px dashed var(--line);padding-top:18px;margin-top:6px}.pass .second{justify-self:center}
 .role{font-weight:700;color:var(--green);margin-top:-8px}.story{color:var(--soft)}
 .zone{position:relative;display:grid;gap:16px;justify-items:center}.zone .do,.zone .clues,.zone .small{justify-self:stretch}
 .do{font-size:17px}
@@ -103,7 +103,6 @@ main{position:relative;min-height:100vh}
   #scene{position:absolute;height:min(96vw,54vh);inset:0 0 auto}
   .home{padding:calc(min(96vw,54vh) + 20px) 16px 32px;align-items:start}.copy{width:min(560px,100%);margin:auto}.home h1{font-size:40px}
   .poster:has(.lobby) #scene{position:fixed;height:100%}
-  .stage{grid-template-columns:minmax(0,1fr)}
   .bar{flex-wrap:wrap}.shelf{order:3;width:100%;justify-content:center}.card{padding:20px 16px}
 }
 @media(max-width:560px){.wires li{grid-template-columns:22px minmax(0,1fr)}.modes{grid-column:1/-1}.board{grid-template-columns:minmax(0,1fr)}.board .ticket{width:80px}.shelf{gap:6px}.shelf li{width:48px;height:48px}.shelf svg{width:32px;height:32px}.bells{gap:8px}.bellb b{font-size:15px}.lock{gap:6px}.suspects{grid-template-columns:repeat(4,minmax(0,1fr))}.eq{gap:7px;font-size:24px}.eq .ico{width:38px;height:38px}.qr{width:110px}.word span{width:42px;font-size:30px}.tabs button{flex-direction:column;gap:0;text-align:center;font-size:14px}h1{font-size:27px}.slots{gap:8px}}

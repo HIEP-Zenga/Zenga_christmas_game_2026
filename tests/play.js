@@ -51,7 +51,7 @@ const word = async (p, g) => { const used = []; for (const c of g.word) { const 
       const o = ps[st.op];
       if (wrong && k === 1) { await o.evaluate(() => { const s = JSON.parse(localStorage.getItem('noel:run2')); s.since -= 5 * 60e3; localStorage.setItem('noel:run2', JSON.stringify(s)); }); await o.reload(); await tap(o, 'help', ''); await o.waitForSelector('.aid'); await shot(o, 'help'); }
       await solve(o, st, wrong); await o.waitForSelector('.won');
-      for (const [i, p] of ps.entries()) if (i !== st.op) { for (const c of st.pass) await tap(p, 'pass', c); await p.waitForSelector('.won'); }
+      for (const [i, p] of ps.entries()) if (i !== st.op) { assert.strictEqual(await p.$('.icons'), null, 'phần nhập mật khẩu không được hiện cùng manh mối'); await tap(p, 'passing', '1'); if (pic && !k) { for (let q = 0; q < 3; q++) await tap(p, 'pass', (st.pass[q] + 1) % 8); await p.waitForSelector('.note'); await shot(p, 'pass-' + i); } await wide(p, 'mật khẩu'); for (const c of st.pass) await tap(p, 'pass', c); await p.waitForSelector('.won'); }
       for (const p of ps) await tap(p, 'next', '');
     }
     for (const [i, p] of ps.entries()) { if (pic) await shot(p, 'final-' + i); await wide(p, 'cuối'); await word(p, g); await p.waitForSelector('.ending'); await wide(p, 'kết'); if (pic) await shot(p, 'end-' + i); await p.context().close(); }
