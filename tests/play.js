@@ -22,6 +22,10 @@ async function solve(p, st, wrongFirst) {
       }
     }
   }
+  if (st.kind === 'swap') { for (const i of d.changed) await tap(p, 'odd', i); await tap(p, 'report', ''); }
+  if (st.kind === 'runes') for (const i of d.order) await tap(p, 'rune', i);
+  if (st.kind === 'lights') for (const i of d.answer) await tap(p, 'send', i);
+  if (st.kind === 'knit') { for (const [i, v] of d.answer.entries()) if (v) await tap(p, 'wool', i); await tap(p, 'weave', ''); }
   if (st.kind === 'elves') { for (const i of d.guilty) await tap(p, 'sus', i); await tap(p, 'accuse', ''); }
   if (st.kind === 'scale') for (const c of d.answer) await tap(p, 'num', c);
   if (st.kind === 'wires') {
@@ -38,7 +42,7 @@ const word = async (p, g) => { const used = []; for (const c of g.word) { const 
   const open = async (w, h, u) => { const c = await b.newContext({ viewport: { width: w, height: h } }), p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text())); await p.goto(u); return p; };
   const shot = (p, n) => out && p.screenshot({ path: path.join(out, n + '.png'), fullPage: true });
   const team = async (t, wrong) => {
-    const g = P.game(t.seed, t.tickets), pic = wrong, ps = [];
+    const g = P.game(t.seed, t.tickets, EVENT.games), pic = wrong, ps = [];
     for (const [i, n] of t.tickets.entries()) {
       const p = await open(...[[1280, 800], [390, 844], [360, 640], [768, 1024]][i], i === 1 ? url + '#doi-1234' : url); ps.push(p);
       if (pic && i < 2) await shot(p, 'home-' + i);
@@ -49,7 +53,13 @@ const word = async (p, g) => { const used = []; for (const c of g.word) { const 
     for (const [k, st] of g.stages.entries()) {
       for (const [i, p] of ps.entries()) { await p.waitForSelector('.stage'); await wide(p, st.kind + ' máy ' + i); if (pic) await shot(p, `${k}-${st.kind}-${i === st.op ? 'op' : 'hand'}-${i ? 'phone' + i : 'pc'}`); }
       const o = ps[st.op];
-      if (wrong && k === 1) { await o.evaluate(() => { const s = JSON.parse(localStorage.getItem('noel:run2')); s.since -= 5 * 60e3; localStorage.setItem('noel:run2', JSON.stringify(s)); }); await o.reload(); await tap(o, 'help', ''); await o.waitForSelector('.aid'); await shot(o, 'help'); }
+      if (st.kind === 'lights' && wrong) { // đèn nháy đúng thứ tự, bấm lại giữa chừng thì chiếu từ đầu
+        const w = ps[(st.op + 1) % ps.length]; await tap(w, 'flash', ''); await w.waitForTimeout(1500);
+        await w.evaluate(() => { window.seen = []; new MutationObserver(m => m.forEach(x => x.target.className === 'lit' && seen.push(x.target.dataset.c))).observe(document.querySelector('#app'), { subtree: true, attributes: true, attributeFilter: ['class'] }); });
+        await tap(w, 'flash', ''); await w.waitForSelector('.lit'); await shot(w, 'den-nhay'); await w.waitForFunction(() => document.querySelector('#tower').textContent === 'Hết tín hiệu');
+        assert.deepStrictEqual(await w.evaluate(() => seen), st.data.seq);
+      }
+      if (wrong && k === 1) { await o.evaluate(() => { const s = JSON.parse(localStorage.getItem('noel:run3')); s.since -= 5 * 60e3; localStorage.setItem('noel:run3', JSON.stringify(s)); }); await o.reload(); await tap(o, 'help', ''); await o.waitForSelector('.aid'); await shot(o, 'help'); }
       await solve(o, st, wrong); await o.waitForSelector('.won');
       for (const [i, p] of ps.entries()) if (i !== st.op) { assert.strictEqual(await p.$('.icons'), null, 'phần nhập mật khẩu không được hiện cùng manh mối'); await tap(p, 'passing', '1'); if (pic && !k) { for (let q = 0; q < 3; q++) await tap(p, 'pass', (st.pass[q] + 1) % 8); await p.waitForSelector('.note'); await shot(p, 'pass-' + i); } await wide(p, 'mật khẩu'); for (const c of st.pass) await tap(p, 'pass', c); await p.waitForSelector('.won'); }
       for (const p of ps) await tap(p, 'next', '');
@@ -59,20 +69,20 @@ const word = async (p, g) => { const used = []; for (const c of g.word) { const 
   };
   const alone = async () => {
     const p = await open(390, 844, url); await tap(p, 'solo', '');
-    const run = await p.evaluate(() => JSON.parse(localStorage.getItem('noel:run2'))), g = P.game(run.seed, run.tickets);
+    const run = await p.evaluate(() => JSON.parse(localStorage.getItem('noel:run3'))), g = P.game(run.seed, run.tickets, EVENT.games);
     for (const [k, st] of g.stages.entries()) { if (!k) { await tap(p, 'seat', (st.op + 1) % 3); await shot(p, 'solo-hand'); await tap(p, 'seat', st.op); } await wide(p, 'thử'); await solve(p, st); await tap(p, 'next', ''); }
     await word(p, g); await p.waitForSelector('.ending'); console.log('Đạt: chơi thử một mình');
     await p.goto(url + '#bang-5678'); await p.waitForSelector('.board'); assert.match(await p.textContent('.drawn'), /5678/);
   };
   // Làm sai ở từng màn: số giây phạt phải chạy lùi, hết giờ thì phần đã nhập bị xoá
-  const penalty = async () => {
+  const penalty = async half => { // chia hai nửa chạy song song cho nhanh
     const p = await open(390, 844, url); await tap(p, 'solo', '');
-    const run = await p.evaluate(() => JSON.parse(localStorage.getItem('noel:run2'))), g = P.game(run.seed, run.tickets);
+    const run = await p.evaluate(() => JSON.parse(localStorage.getItem('noel:run3'))), g = P.game(run.seed, run.tickets, EVENT.games);
     const wait = async (sec, name) => {
       await p.waitForSelector('.ice'); await p.waitForTimeout(1300); await shot(p, 'phat-' + name); const seen = [];
       for (let n; (n = await p.evaluate(() => document.querySelector('.ice i')?.textContent)) != null; await p.waitForTimeout(100)) if (seen.at(-1) !== +n) seen.push(+n);
       assert.deepStrictEqual(seen, Array.from({ length: seen[0] }, (_, i) => seen[0] - i), name + ': ' + seen); assert(seen[0] >= sec - 2 && seen[0] < sec, name + ' bắt đầu từ ' + seen[0]);
-      assert.strictEqual(await p.$('.bellb.done, .suspects .on, .modes .on, .slots svg'), null, name + ': còn phần nhập cũ');
+      assert.strictEqual(await p.$('.bellb.done, .suspects .on, .modes .on, .slots svg, .grid .on'), null, name + ': còn phần nhập cũ');
       const lock = await p.$$eval('.lock b', x => x.map(b => b.textContent)); assert(lock.every(x => x === '–'), name + ': còn số cũ');
     };
     const wrong = {
@@ -86,17 +96,21 @@ const word = async (p, g) => { const used = []; for (const c of g.word) { const 
         await wait(4, 'maze'); assert.match(await p.getAttribute('svg.maze', 'aria-label'), new RegExp('ô ' + 'ABCDEFGHIJ'[d.start[0]] + (d.start[1] + 1) + '$'));
       },
       elves: async d => { for (const i of d.list.map((_, i) => i).filter(i => !d.guilty.includes(i)).slice(0, 3)) await tap(p, 'sus', i); await tap(p, 'accuse', ''); await wait(10, 'elves'); },
+      swap: async d => { for (const i of d.list.map((_, i) => i).filter(i => !d.changed.includes(i)).slice(0, 5)) await tap(p, 'odd', i); await tap(p, 'report', ''); await wait(10, 'swap'); },
+      runes: async d => { for (const i of [...d.order].reverse()) await tap(p, 'rune', i); await wait(8, 'runes'); },
+      lights: async d => { for (const i of d.answer) await tap(p, 'send', (i + 1) % 8); await wait(8, 'lights'); },
+      knit: async d => { await tap(p, 'wool', d.answer.indexOf(0)); await tap(p, 'weave', ''); await wait(10, 'knit'); },
       scale: async d => { for (const c of d.answer) await tap(p, 'num', c % 9 + 1); await wait(8, 'scale'); },
       wires: async d => { for (let i = 0; i < 6; i++) await tap(p, 'mode', i + (d.answer[i] === 'on' ? 'off' : 'on')); await tap(p, 'power', ''); await wait(10, 'wires'); },
       tickets: async d => { for (const i of d.answer.keys()) { await tap(p, 'lock', i); await tap(p, 'dig', d.answer[i] === 9 ? 8 : 9); } await tap(p, 'scan', ''); await wait(8, 'tickets'); },
     };
-    for (const st of g.stages) { await wrong[st.kind](st.data); await solve(p, st); await p.waitForSelector('.won'); await tap(p, 'next', ''); }
+    for (const [k, st] of g.stages.entries()) { if (k % 2 === half) await wrong[st.kind](st.data); await solve(p, st); await p.waitForSelector('.won'); await tap(p, 'next', ''); }
     const bad = [...g.word].reverse().join('') === g.word ? null : { ...g, word: [...g.word].reverse().join('') };
-    if (bad) { await word(p, bad); await wait(5, 'final'); }
+    if (bad && !half) { await word(p, bad); await wait(5, 'final'); }
     const ids = await p.$$eval('[id]', x => x.map(e => e.id)); assert.strictEqual(new Set(ids).size, ids.length, 'trùng id');
-    await word(p, g); await p.waitForSelector('.ending'); console.log('Đạt: đếm lùi giờ phạt và xoá phần nhập sai ở mọi màn');
+    await word(p, g); await p.waitForSelector('.ending'); console.log('Đạt: đếm lùi giờ phạt và xoá phần nhập sai, nửa ' + (half + 1));
   };
   const T = P.teams({ draw: '1234', tickets: EVENT.tickets });
-  await Promise.all([team(T[0], true), alone(), penalty(), ...T.slice(1).map(t => team(t, false))]);
+  await Promise.all([team(T[0], true), alone(), penalty(0), penalty(1), ...T.slice(1).map(t => team(t, false))]);
   assert.deepStrictEqual(errs, []); await b.close(); srv.close();
 })().catch(e => { console.error(e); process.exit(1); });

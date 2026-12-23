@@ -1,6 +1,6 @@
 # Giải cứu ông già Noel
 
-Game web giải đố hợp sức cho đội 3 người. Vua Băng bắt cóc ông già Noel. Cả đội vượt 6 thử thách, thu thập 6 kỷ vật Giáng sinh, rồi ghép 6 chữ cái trên kỷ vật để mở cửa phòng giam. Thiết kế cho khoảng 15 phút.
+Game web giải đố hợp sức cho đội 3 người. Vua Băng bắt cóc ông già Noel. Cả đội vượt 10 thử thách, thu thập 10 kỷ vật Giáng sinh, rồi ghép 10 chữ cái trên kỷ vật để mở cửa phòng giam. Muốn chơi ngắn hơn thì bớt trò, xem mục Số trò mỗi ván.
 
 ## Cách chơi
 
@@ -18,8 +18,18 @@ Bảng chia đội để chiếu lên màn hình lớn: thêm `#bang-` và mã 4
 | Túi quà không đáy | Nhập mã năm số | Có các phép cân |
 | Ngôi sao đỉnh thông | Chỉnh sáu dây đèn | Giữ các luật có thứ tự ưu tiên |
 | Quả cầu tuyết | Nhập số vào máy soát vé | Cách tính từ số vé của cả đội |
+| Bánh gừng | Tìm năm quả châu bị tráo | Mỗi người giữ một phần ảnh cũ |
+| Ngọn nến không tắt | Chạm sáu chữ cổ theo thứ tự | Thấy chữ và phải tả bằng lời |
+| Kẹo gậy dẫn đường | Bấm sáu món đồ | Một người xem đèn nháy, người khác giữ bảng dịch |
+| Chiếc tất đỏ | Đan hoạ tiết trên lưới 5x5 | Số của từng hàng, từng cột |
 
 Sau 4 phút ở một màn, người mở khoá có nút xin trợ giúp.
+
+Làm sai thì phải chờ vài giây rồi làm lại màn đó từ đầu.
+
+## Số trò mỗi ván
+
+Sửa danh sách `games` trong `js/event.js`: xoá bớt để chơi ngắn hơn, đổi chỗ để đổi thứ tự. Cần còn từ 6 đến 10 trò. Từ khoá cuối tự chọn cho vừa số trò. Đổi trước giờ chơi, vì mọi máy phải có cùng danh sách.
 
 ## Số vé và chia đội
 

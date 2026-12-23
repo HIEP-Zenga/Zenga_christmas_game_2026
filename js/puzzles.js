@@ -20,8 +20,23 @@ const Puzzles = (() => {
     { w: 'ONGGIA', hints: [VI, 'Cả đội đang đi tìm người này.', 'Hai chữ G đứng cạnh nhau.', 'Râu bạc, áo đỏ.'] },
     { w: 'SUMVAY', hints: [VI, 'Việc cả nhà làm trong đêm Giáng sinh.', 'Chữ M đứng ở vị trí thứ ba.', 'Một mình thì không làm được.'] },
     { w: 'ANLANH', hints: [VI, 'Một lời chúc.', 'Bắt đầu bằng A và kết thúc bằng H.', 'Hay đứng sau chữ “Giáng sinh”.'] },
+    { w: 'TUANLOC', hints: ['Hai tiếng, không dấu: bốn chữ cái rồi ba chữ cái.', 'Cả đàn cùng kéo xe trượt.', 'Tiếng thứ hai bắt đầu bằng L.', 'Trên đầu có sừng.'] },
+    { w: 'SAOVANG', hints: ['Hai tiếng, không dấu: ba chữ cái rồi bốn chữ cái.', 'Nằm trên đỉnh cây thông.', 'Tiếng thứ hai là một màu.', 'Năm cánh.'] },
+    { w: 'XETRUOT', hints: ['Hai tiếng, không dấu: hai chữ cái rồi năm chữ cái.', 'Ông già Noel đi làm bằng thứ này.', 'Chữ đầu tiên là X.', 'Không có bánh mà vẫn chạy.'] },
+    { w: 'CAYTHONG', hints: ['Hai tiếng, không dấu: ba chữ cái rồi năm chữ cái.', 'Quà hay để dưới gốc.', 'Tiếng thứ hai kết thúc bằng NG.', 'Mùa đông vẫn xanh.'] },
+    { w: 'BANHGUNG', hints: ['Hai tiếng, không dấu, mỗi tiếng bốn chữ cái.', 'Ăn được, có khi mang hình người.', 'Tiếng thứ hai bắt đầu và kết thúc bằng G.', 'Thơm và hơi cay.'] },
+    { w: 'TUYETROI', hints: ['Hai tiếng, không dấu: năm chữ cái rồi ba chữ cái.', 'Ngẩng đầu lên là thấy, trắng xoá.', 'Tiếng thứ nhất bắt đầu và kết thúc bằng T.', 'Hà Nội gần như không bao giờ có.'] },
+    { w: 'GIANGSINH', hints: ['Hai tiếng, không dấu: năm chữ cái rồi bốn chữ cái.', 'Mỗi năm một lần.', 'Tiếng thứ nhất bắt đầu và kết thúc bằng G.', 'Ngày 25 tháng 12.'] },
+    { w: 'BONGTUYET', hints: ['Hai tiếng, không dấu: bốn chữ cái rồi năm chữ cái.', 'Có sáu cánh.', 'Chữ đầu tiên là B.', 'Rơi vào tay là tan.'] },
+    { w: 'DEMANLANH', hints: ['Ba tiếng, không dấu: ba, hai rồi bốn chữ cái.', 'Tên một bài hát Giáng sinh.', 'Tiếng đầu là một buổi trong ngày.', 'Tiếng cuối bắt đầu bằng L.'] },
+    { w: 'TUYETTRANG', hints: ['Hai tiếng, không dấu, mỗi tiếng năm chữ cái.', 'Hai tiếng bắt đầu bằng cùng một chữ.', 'Phủ kín mái nhà sau một đêm.', 'Tiếng thứ hai là một màu.'] },
+    { w: 'CHUONGVANG', hints: ['Hai tiếng, không dấu: sáu chữ cái rồi bốn chữ cái.', 'Cả hai tiếng đều kết thúc bằng NG.', 'Lắc lên là nghe leng keng.', 'Tiếng thứ hai là một màu.'] },
+    { w: 'NGUOITUYET', hints: ['Hai tiếng, không dấu, mỗi tiếng năm chữ cái.', 'Mũi thường là củ cà rốt.', 'Tiếng đầu bắt đầu bằng NG, tiếng sau kết thúc bằng T.', 'Nắng lên là tan mất.'] },
+    { w: 'ONGGIANOEL', hints: ['Ba tiếng, không dấu: ba, ba rồi bốn chữ cái.', 'Cả đội đang đi tìm người này.', 'Hai chữ G đứng cạnh nhau.', 'Tiếng cuối bắt đầu bằng N và kết thúc bằng L.'] },
+    { w: 'LAUDAIBANG', hints: ['Ba tiếng, không dấu: ba, ba rồi bốn chữ cái.', 'Vua Băng sống ở đó.', 'Tiếng đầu bắt đầu bằng L, tiếng thứ hai bắt đầu bằng D.', 'Toà nhà này sợ nắng.'] },
+    { w: 'GANGTAYLEN', hints: ['Ba tiếng, không dấu: bốn, ba rồi ba chữ cái.', 'Đeo vào cho đỡ cóng.', 'Tiếng đầu bắt đầu và kết thúc bằng cùng một chữ.', 'Lúc nào cũng đi theo đôi.'] },
   ];
-  const STAGES = ['bells', 'maze', 'elves', 'scale', 'wires', 'tickets'];
+  const KINDS = ['bells', 'maze', 'swap', 'elves', 'runes', 'scale', 'lights', 'wires', 'knit', 'tickets'];
 
   function rngFor(text) {
     let h = 2166136261;
@@ -194,7 +209,7 @@ const Puzzles = (() => {
         { text: 'dây số 1 và dây số 6', ok: (w, i) => i === 0 || i === 5 },
         { text: 'dây có cùng màu với ít nhất một dây khác', ok: (w, i) => list.some((x, j) => j !== i && x.color === w.color) },
       ];
-      const rules = [...shuffle(r, pool).slice(0, 5).map(x => ({ ...x, mode: one(M) })), { text: 'mọi dây còn lại', ok: () => true, mode: one(M) }];
+      const rules = [...shuffle(r, pool).slice(0, 5).map(x => ({ ...x, mode: one(M) })), { text: 'dây không khớp luật nào từ 1 đến 5', ok: () => true, mode: one(M) }];
       const hit = list.map((w, i) => rules.findIndex(x => x.ok(w, i)));
       const answer = hit.map(i => rules[i].mode);
       const clash = list.filter((w, i) => rules.slice(0, 5).some((x, k) => k > hit[i] && x.ok(w, i) && x.mode !== answer[i])).length;
@@ -221,20 +236,84 @@ const Puzzles = (() => {
     return { answer: v, cards };
   }
 
-  function game(seed, tickets) {
-    const n = tickets.length, make = { bells, maze, elves, scale, wires, tickets: ticketLock };
+  // --- 7. Cây thông bị tráo: năm quả châu khác với ảnh cũ, mỗi người chỉ giữ một phần ảnh ---
+  const DECOR = { plain: 'trơn', stripe: 'sọc', dots: 'chấm', star: 'ngôi sao' };
+  function swap(r, hands) {
+    const C = Object.keys(LAMPS), T = Object.keys(DECOR), other = (a, x) => { const b = a.filter(y => y !== x); return b[int(r, b.length)]; };
+    const real = Array.from({ length: 16 }, () => ({ color: C[int(r, 4)], decor: T[int(r, 4)] }));
+    const changed = shuffle(r, real.map((_, i) => i)).slice(0, 5).sort((a, b) => a - b);
+    const list = real.map((x, i) => !changed.includes(i) ? x : r() < .5 ? { ...x, color: other(C, x.color) } : { ...x, decor: other(T, x.decor) });
+    const seen = deal(shuffle(r, real.map((_, i) => i)), hands);
+    return { real, list, changed, hands: seen.map(s => real.map((x, i) => s.includes(i) ? x : null)) };
+  }
+
+  // --- 8. Cổ ngữ: chín chữ, cứ ba chữ giống nhau gần hết, chỉ khác một nét ---
+  function runes(r, hands) {
+    const key = g => g.join(''), list = [], has = g => list.some(x => key(x) === key(g));
+    const max = [3, 3, 3, 3, 2, 2]; // bốn nhánh (không, chĩa lên, chĩa xuống), vòng tròn trên đầu, gạch dưới chân
+    while (list.length < 9) {
+      const base = max.map(m => int(r, m));
+      if (base.slice(0, 4).filter(Boolean).length < 2 || has(base)) continue;
+      const kin = shuffle(r, max.flatMap((m, i) => Array.from({ length: m }, (_, v) => base.map((x, k) => k === i ? v : x)))).filter(g => key(g) !== key(base) && !has(g) && g.slice(0, 4).some(Boolean)).slice(0, 2);
+      if (kin.length === 2) list.push(base, ...kin);
+    }
+    const show = shuffle(r, list), order = shuffle(r, show.map((_, i) => i)).slice(0, 6);
+    return { list: show, order, hands: deal(order.map((i, k) => ({ at: k + 1, rune: show[i] })), hands) };
+  }
+
+  // --- 9. Tín hiệu đèn: một người thấy đèn nháy, người khác giữ bảng dịch cho lượt lẻ và lượt chẵn ---
+  const FLASH = { ...LAMPS, purple: 'tím' };
+  function lights(r, hands) {
+    const C = Object.keys(FLASH), seq = [];
+    while (seq.length < 6) { const c = C[int(r, 5)]; if (c !== seq[seq.length - 1]) seq.push(c); }
+    const table = () => { const s = shuffle(r, ICONS.map((_, i) => i)); return Object.fromEntries(C.map((c, i) => [c, s[i]])); };
+    const odd = table(); let even; do even = table(); while (C.some(c => odd[c] === even[c]));
+    const tabs = [{ odd: true, map: odd }, { odd: false, map: even }];
+    return { seq, answer: seq.map((c, i) => (i % 2 ? even : odd)[c]), hands: [{ seq }, ...deal(tabs, hands - 1).map(t => ({ tabs: t }))] };
+  }
+
+  // --- 10. Hoạ tiết len: ô 5x5, số ghi độ dài các đoạn liền nhau của từng hàng và cột ---
+  const runsOf = a => a.join('').split('0').filter(Boolean).map(x => x.length);
+  const LINES = Array.from({ length: 32 }, (_, m) => [16, 8, 4, 2, 1].map(b => m & b ? 1 : 0));
+  function knitSolve(rows, cols) { // suy từng hàng, từng cột; ô nào không suy ra được thì để null
+    const g = Array(25).fill(null);
+    for (let moved = true; moved;) {
+      moved = false;
+      for (let k = 0; k < 10; k++) {
+        const at = SEQ5.map(i => k < 5 ? k * 5 + i : i * 5 + k - 5), want = (k < 5 ? rows[k] : cols[k - 5]).join();
+        const fit = LINES.filter(l => runsOf(l).join() === want && at.every((c, i) => g[c] == null || g[c] === l[i]));
+        at.forEach((c, i) => { if (g[c] == null && fit.length && fit.every(l => l[i] === fit[0][i])) { g[c] = fit[0][i]; moved = true; } });
+      }
+    }
+    return g;
+  }
+  const SEQ5 = [0, 1, 2, 3, 4];
+  function knit(r, hands) {
+    for (;;) {
+      const answer = Array.from({ length: 25 }, () => +(r() < .58));
+      const rows = SEQ5.map(y => runsOf(answer.slice(y * 5, y * 5 + 5))), cols = SEQ5.map(x => runsOf(SEQ5.map(y => answer[y * 5 + x]))), all = [...rows, ...cols];
+      if (all.some(x => !x.length) || all.filter(x => x.length > 1).length < 4 || all.filter(x => x[0] === 5).length > 2) continue;
+      if (knitSolve(rows, cols).join('') !== answer.join('')) continue; // luôn suy ra được, không phải đoán
+      const lines = all.map((x, i) => ({ name: i < 5 ? 'Hàng ' + (i + 1) : 'Cột ' + 'ABCDE'[i - 5], runs: x }));
+      return { answer, rows, cols, hands: Array.from({ length: hands }, (_, h) => lines.slice(Math.ceil(h * 10 / hands), Math.ceil((h + 1) * 10 / hands))) };
+    }
+  }
+
+  // kinds: các trò của ván, xem EVENT.games. Số trò cũng là số chữ cái của từ khoá cuối.
+  function game(seed, tickets, kinds = KINDS) {
+    const n = tickets.length, make = { bells, maze, swap, elves, runes, scale, lights, wires, knit, tickets: ticketLock };
     const lead = int(rngFor(seed + ':lead'), n);
-    const stages = STAGES.map((kind, i) => {
+    const stages = kinds.map((kind, i) => {
       const r = rngFor(`${seed}:${kind}`), op = (lead + i) % n;
       return { kind, op, data: make[kind](r, n - 1, tickets), pass: Array.from({ length: 3 }, () => int(r, ICONS.length)) };
     });
-    const r = rngFor(seed + ':final'), word = WORDS[int(r, WORDS.length)];
+    const r = rngFor(seed + ':final'), words = WORDS.filter(x => x.w.length === kinds.length), word = words[int(r, words.length)];
     let letters; do letters = shuffle(r, [...word.w]); while (letters.join('') === word.w);
     return { seed, n, tickets, stages, letters, word: word.w, hints: deal(shuffle(r, word.hints), n) };
   }
   // Thứ tự của người chơi trong nhóm giữ manh mối ở một màn (-1 nếu là người mở khoá)
   const handOf = (stage, n, me) => me === stage.op ? -1 : (me - stage.op - 1 + n) % n;
 
-  return { BELLS, ICONS, HATS, COATS, SCARVES, DIRS, LAMPS, PLUGS, MODES, WORDS, ALL, teams, game, handOf, wallKey, distances };
+  return { BELLS, ICONS, HATS, COATS, SCARVES, DIRS, LAMPS, PLUGS, MODES, DECOR, FLASH, KINDS, WORDS, ALL, runsOf, knitSolve, teams, game, handOf, wallKey, distances };
 })();
 if (typeof module !== 'undefined') module.exports = Puzzles;

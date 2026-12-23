@@ -9,6 +9,10 @@
     scale: { name: 'Túi quà không đáy', title: 'Ổ khoá cân quà', story: 'Túi quà bị khoá bằng năm chữ số. Mỗi chữ số là cân nặng của một món đồ.', got: 'Ổ khoá bật mở. Chiếc túi nhẹ bẫng mà chứa được cả thế giới.' },
     wires: { name: 'Ngôi sao đỉnh thông', title: 'Dây đèn chập mạch', story: 'Ngôi sao tắt ngấm vì sáu dây đèn bị mắc lung tung. Mỗi dây phải để đúng chế độ thì sao mới sáng lại.', got: 'Ngôi sao bừng sáng, soi rõ con đường tới chân lâu đài.' },
     tickets: { name: 'Quả cầu tuyết', title: 'Máy soát vé', story: 'Quả cầu nằm trong chiếc máy soát vé cũ. Máy chỉ nhận đúng những tấm vé mà đội bạn đã bốc thăm.', got: 'Trong quả cầu hiện ra căn phòng nơi ông già Noel đang ngồi đợi.' },
+    swap: { name: 'Bánh gừng', title: 'Cây thông bị tráo', story: 'Vua Băng đã tráo năm quả châu trên cây thông để giấu chiếc bánh gừng. Đồng đội còn giữ ảnh chụp cây lúc trước.', got: 'Năm quả châu về đúng chỗ. Chiếc bánh gừng nháy mắt với cả đội.' },
+    runes: { name: 'Ngọn nến không tắt', title: 'Cổ ngữ trên băng', story: 'Cổng băng khắc chín chữ cổ. Chạm đúng sáu chữ theo thứ tự thì ngọn nến bên trong mới cháy lại.', got: 'Băng tan thành một ô cửa nhỏ. Ngọn nến bên trong vẫn còn ấm.' },
+    lights: { name: 'Kẹo gậy dẫn đường', title: 'Tín hiệu từ ngọn tháp', story: 'Ngọn tháp nháy đèn gửi mật hiệu. Đổi đúng sáu lần nháy thành sáu món đồ thì cửa tháp mở.', got: 'Cửa tháp mở ra. Chiếc kẹo gậy chỉ về phía lâu đài băng.' },
+    knit: { name: 'Chiếc tất đỏ', title: 'Hoạ tiết len', story: 'Chiếc tất của ông già Noel bị tuột len. Đan lại đúng hoạ tiết thì nó lành như cũ.', got: 'Mũi len cuối cùng khép lại. Chiếc tất ấm như vừa cởi ra.' },
   };
   const COLS = 'ABCDEFG';
   let S = null, G = null;               // S: trạng thái lưu được, G: ván sinh từ mã
@@ -19,12 +23,13 @@
     set: (k, v) => { try { localStorage.setItem('noel:' + k, JSON.stringify(v)); } catch {} },
     del: k => { try { localStorage.removeItem('noel:' + k); } catch {} },
   };
-  const save = () => S && store.set('run2', S);
+  const save = () => S && store.set('run3', S);
   // Mã chia đội đến từ link, mã QR trên bảng, hoặc do người chơi tự nhập
   let draw = /^\d{4}$/.test(store.get('draw')) ? store.get('draw') : '';
   const teams = () => P.teams({ draw, tickets: EVENT.tickets });
   const setDraw = d => { draw = d; store.set('draw', d); };
-  const STAGES = 6, HELP = 4 * 60e3; // sau 4 phút ở một màn thì người mở khoá được xin trợ giúp
+  const STAGES = EVENT.games.length, HELP = 4 * 60e3; // sau 4 phút ở một màn thì người mở khoá được xin trợ giúp
+  const COUNT = ['', '', '', '', '', '', 'sáu', 'bảy', 'tám', 'chín', 'mười'][STAGES];
   const cap = s => s[0].toUpperCase() + s.slice(1);
   const clock = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   const btn = (a, v, body, cls = '', more = '') => `<button type="button" data-a="${a}" data-v="${v}" class="${cls}" ${more}>${body}</button>`;
@@ -107,7 +112,7 @@
       <ul class="eqs">${eq(d.icons, d.own)}</ul>
       <div class="lock">${d.lock.map((i, k) => `<div>${A.icon(P.ICONS[d.icons[i]].id)}<b>${q[k] || '–'}</b></div>`).join('')}</div>
       <div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => btn('num', n, n, 'key')).join('')}${btn('num', 'x', 'Xoá', 'key wide')}</div>`; },
-    wires: d => { const q = ui.wires || []; return `<p class="do">Tả từng dây cho đồng đội: màu, số bóng, hình phích cắm. Họ giữ luật để biết dây nào để chế độ nào.</p>
+    wires: d => { const q = ui.wires || []; return `<p class="do">Tả từng dây cho đồng đội: màu, số bóng, hình phích cắm. Đồng đội dò luật từ 1 đến 6, gặp luật khớp đầu tiên thì báo bạn để Bật, Nháy hay Tắt.</p>
       <ol class="wires">${d.list.map((w, i) => `<li><b>${i + 1}</b>${A.wire(w)}<div class="modes">${Object.entries(P.MODES).map(([k, t]) => btn('mode', i + k, t, q[i] === k ? 'on' : '', `aria-pressed="${q[i] === k}" aria-label="Dây ${i + 1}: ${t}"`)).join('')}</div></li>`).join('')}</ol>
       ${btn('power', '', 'Cắm điện', 'main', d.list.every((_, i) => q[i]) ? '' : 'disabled')}`; },
     tickets: d => { const q = ui.locks || [], c = ui.lock || 0; return `<p class="do">Mỗi người giữ cách tính một ổ, tính lần lượt từ ổ 1. Hỏi nhau số vé để biết vé nào nhỏ, vé nào lớn.</p>
@@ -116,12 +121,38 @@
       <div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => btn('dig', n, n, 'key')).join('')}</div>
       <div class="row">${btn('dig', 'x', 'Xoá ổ này', 'second')}${btn('scan', '', 'Soát vé', 'main', d.answer.every((_, i) => q[i]) ? '' : 'disabled')}</div>`; },
   };
+  const cellName = (i, w) => COLS[i % w] + (Math.floor(i / w) + 1);
+  // Lưới có tên cột A, B, C và số hàng 1, 2, 3
+  const grid = (w, cells, cls) => `<div class="grid ${cls}" style="--w:${w}"><i></i>${[...Array(w)].map((_, x) => `<i>${COLS[x]}</i>`).join('')}${cells.map((c, i) => (i % w ? '' : `<i>${i / w + 1}</i>`) + c).join('')}</div>`;
+  const ballName = b => `màu ${P.LAMPS[b.color]}, ${P.DECOR[b.decor]}`;
+  const KNIT = '<p class="tip"><b>Cách đọc số</b> Mỗi số là một đoạn ô đan liền nhau. Giữa hai đoạn có ít nhất một ô trống. Ví dụ “2 1” là hai ô liền, để trống, rồi một ô.</p>';
+  Object.assign(OP, {
+    swap: d => { const q = ui.odd || []; return `<p class="do">Đọc từng quả châu cho đồng đội: màu gì, trơn, sọc, chấm hay ngôi sao. Quả nào khác ảnh cũ thì chọn. Có đúng năm quả.</p>
+      ${grid(4, d.list.map((b, i) => btn('odd', i, A.ball(b), q.includes(i) ? 'on' : '', `aria-pressed="${q.includes(i)}" aria-label="Ô ${cellName(i, 4)}: ${ballName(b)}"`)), 'balls')}
+      ${btn('report', '', `Đổi lại cả năm (${q.length}/5)`, 'main', q.length === 5 ? '' : 'disabled')}`; },
+    runes: d => { const q = ui.cut || []; return `<p class="do">Đồng đội tả từng chữ, bạn tìm rồi chạm theo thứ tự từ thứ nhất đến thứ sáu. Nhiều chữ chỉ khác nhau một nét.</p>
+      <div class="runes">${d.list.map((g, i) => btn('rune', i, A.rune(g) + (q.includes(i) ? `<em>${q.indexOf(i) + 1}</em>` : ''), 'bellb' + (q.includes(i) ? ' done' : ''), `aria-label="Chữ cổ ô ${i + 1}" ${q.includes(i) ? 'disabled' : ''}`)).join('')}</div>
+      ${btn('clear', '', 'Chạm lại từ đầu', 'second', q.length ? '' : 'disabled')}`; },
+    lights: d => { const q = ui.sent || []; return `<p class="do">Một đồng đội thấy đèn nháy sáu lần. Người giữ bảng dịch đổi từng màu thành món đồ. Bấm sáu món theo đúng thứ tự.</p>
+      <div class="slots many" aria-live="polite">${d.answer.map((_, i) => `<span>${q[i] != null ? A.icon(P.ICONS[q[i]].id) : ''}</span>`).join('')}</div>
+      <div class="icons">${P.ICONS.map((x, i) => btn('send', i, A.icon(x.id) + `<small>${cap(x.name)}</small>`)).join('')}</div>
+      ${btn('clear', '', 'Xoá hết', 'second', q.length ? '' : 'disabled')}`; },
+    knit: () => { const q = ui.wool || []; return `<p class="do">Hỏi đồng đội số của từng hàng, từng cột rồi chạm vào những ô cần đan.</p>${KNIT}
+      ${grid(5, [...Array(25)].map((_, i) => btn('wool', i, '', q.includes(i) ? 'on' : '', `aria-pressed="${q.includes(i)}" aria-label="Ô ${cellName(i, 5)}"`)), 'wool')}
+      ${btn('weave', '', 'Đan xong', 'main', q.length ? '' : 'disabled')}`; },
+  });
   const HAND = {
+    swap: (d, h) => `<p class="do">Đây là ảnh cũ, nhưng chỉ còn một phần. Nghe người mở khoá đọc từng ô rồi báo ô nào khác ảnh. Ô mờ thì đồng đội khác giữ.</p>${grid(4, d.hands[h].map((b, i) => b ? `<span role="img" aria-label="Ô ${cellName(i, 4)}: ${ballName(b)}">${A.ball(b)}</span>` : '<span class="fog"></span>'), 'balls')}`,
+    runes: (d, h) => `<p class="do">Tả từng chữ cho người mở khoá. Nói rõ mỗi nhánh ở bên trái hay phải, trên hay dưới, chĩa lên hay chĩa xuống, có vòng tròn trên đầu hay gạch dưới chân không.</p><div class="runes">${d.hands[h].map(x => `<div class="bellb"><b>Thứ ${['nhất', 'hai', 'ba', 'tư', 'năm', 'sáu'][x.at - 1]}</b>${A.rune(x.rune)}</div>`).join('')}</div>`,
+    lights: (d, h) => { const x = d.hands[h]; return x.seq ? `<p class="do">Bấm nút để xem tháp nháy đèn sáu lần. Đọc các màu theo đúng thứ tự cho cả đội. Xem lại bao nhiêu lần cũng được.</p>
+      <div class="tower">${Object.keys(P.FLASH).map(c => `<span data-c="${c}" style="--c:${A.lamp(c)}"></span>`).join('')}</div><p id="tower" role="status">Tháp đang tắt</p>${btn('flash', '', 'Chiếu tín hiệu', 'main')}`
+      : `<p class="do">Hỏi màu của từng lần nháy rồi tra bảng, đọc tên món đồ cho người mở khoá. Lần 1, 3, 5 và lần 2, 4, 6 dùng hai bảng khác nhau.</p>${x.tabs.map(t => `<div class="table"><h2>${t.odd ? 'Lần nháy 1, 3, 5' : 'Lần nháy 2, 4, 6'}</h2><ul>${Object.entries(t.map).map(([c, i]) => `<li><span class="dot" style="--c:${A.lamp(c)}"></span>${cap(P.FLASH[c])}<i>thành</i>${A.icon(P.ICONS[i].id)}${P.ICONS[i].name}</li>`).join('')}</ul></div>`).join('')}`; },
+    knit: (d, h) => `<p class="do">Đọc số của từng hàng, từng cột cho người mở khoá. Đồng đội khác giữ các hàng và cột còn lại.</p>${KNIT}<ul class="clues runs">${d.hands[h].map(l => `<li>${l.name} <b>${l.runs.join(' ')}</b></li>`).join('')}</ul>`,
     bells: (d, h) => `<p class="do">Đọc manh mối của bạn cho cả đội, rồi cùng ghép thành thứ tự bảy chuông.</p><ul class="clues">${d.hands[h].map(t => `<li>${t}</li>`).join('')}</ul>`,
     maze: (d, h) => `<p class="do">Hỏi xe trượt đang ở ô nào rồi chỉ đường. ${d.hands[h].goal ? 'Bạn thấy <b>la bàn</b>.' : d.hands[h].key ? 'Bạn thấy <b>chìa khoá</b>, phải lấy trước.' : 'Đồng đội khác thấy chìa khoá và la bàn.'} Mỗi người chỉ thấy một phần vách băng.</p><div class="mazebox">${mazeSvg(d, d.hands[h])}</div>`,
     elves: (d, h) => `<p class="do">Bạn nhớ được vài điều về ba kẻ tiếp tay. Kể cho người đang nhìn hàng yêu tinh.</p><ul class="clues">${d.hands[h].map((c, i) => c.length ? `<li><b>Kẻ thứ ${['nhất', 'hai', 'ba'][i]}</b> ${c.join(', ')}.</li>` : '').join('')}</ul>`,
     scale: (d, h) => `<p class="do">Mỗi món đồ nặng từ 1 đến 9, không món nào nặng bằng nhau. Đọc phép cân của bạn cho cả đội.</p><ul class="eqs">${d.hands[h].map(e => eq(d.icons, e)).join('')}</ul><p class="small">Trong phép cân của bạn có: ${names(d.icons, d.hands[h].flatMap(e => [...e.plus, ...e.minus]))}.</p>`,
-    wires: (d, h) => `<p class="do">Sáu dây đèn đánh số từ trên xuống. Với mỗi dây, luật nào khớp mà có <b>số nhỏ nhất</b> thì theo luật đó. Đồng đội khác giữ các luật còn lại.</p><ul class="clues">${d.hands[h].map(x => `<li><b>Luật ${x.n}</b> ${cap(x.text)}: <b>${P.MODES[x.mode]}</b></li>`).join('')}</ul>`,
+    wires: (d, h) => `<p class="do">Làm từng dây một, dây 1 ở trên cùng. Với mỗi dây, cả đội dò <b>từ luật 1 đến luật 6</b>. Gặp luật đầu tiên khớp thì để dây theo luật đó rồi chuyển sang dây tiếp theo, không xét các luật sau nữa.</p><p class="tip"><b>Ví dụ</b> Dây 3 khớp cả luật 2 và luật 4 thì theo luật 2. Dây nào không khớp luật nào từ 1 đến 5 thì theo luật 6.</p><ul class="clues">${d.hands[h].map(x => `<li><b>Luật ${x.n}</b> ${cap(x.text)}: <b>${P.MODES[x.mode]}</b></li>`).join('')}</ul>`,
     tickets: d => `<p class="do">Mỗi người giữ cách tính một ổ, tính lần lượt từ ổ 1. Hỏi nhau số vé rồi đọc kết quả cho người mở khoá.</p><ul class="clues"><li><b>Ổ ${S.me + 1}</b> ${d.cards[S.me]}</li></ul>`,
   };
   const passPad = () => { const q = ui.pass || []; return `<section class="stage"><div class="card pass"><h1>Nhận kỷ vật</h1><p class="role">Vé ${G.tickets[G.stages[S.stage].op]} đọc, bạn bấm</p><p>Bấm ba biểu tượng theo đúng thứ tự đồng đội đọc.</p>${ui.passBad ? '<p class="note" role="alert">Chưa khớp. Nhờ đồng đội đọc lại từ đầu nhé.</p>' : ''}
@@ -137,8 +168,13 @@
     elves: d => `Một kẻ tiếp tay là yêu tinh số ${d.guilty[0] + 1}.`,
     scale: d => `${cap(P.ICONS[d.icons[0]].name)} nặng ${d.vals[0]}, ${P.ICONS[d.icons[1]].name} nặng ${d.vals[1]}.`,
     wires: d => `Dây 1 để ${P.MODES[d.answer[0]]}, dây 2 để ${P.MODES[d.answer[1]]}, dây 3 để ${P.MODES[d.answer[2]]}.`,
+    swap: d => `Hai quả bị tráo ở ô ${cellName(d.changed[0], 4)} và ${cellName(d.changed[1], 4)}.`,
+    runes: d => `Đếm từ trái sang phải, từ trên xuống: ba chữ đầu tiên là ô thứ ${d.order.slice(0, 3).map(i => i + 1).join(', ')}.`,
+    lights: d => `Ba món đầu tiên là ${d.answer.slice(0, 3).map(i => P.ICONS[i].name).join(', ')}.`,
+    knit: d => `Hàng 1 đan ${row(d, 0)}. Hàng 2 đan ${row(d, 1)}.`,
     tickets: d => `Ổ 1 là ${d.answer[0]}, ổ 2 là ${d.answer[1]}.`,
   };
+  const row = (d, y) => d.answer.slice(y * 5, y * 5 + 5).map((v, x) => v ? COLS[x] : '').filter(Boolean).join(', ');
   function nextStep(d, to) {
     const back = P.distances(d.walls, to), [x, y] = ui.pos || d.start, set = d.walls;
     const k = Object.entries(P.DIRS).find(([, [a, b]]) => back[[x + a, y + b]] === back[[x, y]] - 1 && !set.includes(P.wallKey(x, y, a, b)))?.[0];
@@ -166,15 +202,15 @@
   function final() {
     const q = ui.fin || [];
     return `<section class="stage"><div class="card main-card"><h1>Cửa phòng giam</h1><p class="role">Cả đội cùng mở</p>
-      <p class="story">Sáu kỷ vật, sáu chữ cái. Xếp lại cho đúng thì cửa mở. Mỗi người giữ gợi ý khác nhau${S.solo ? '' : ', và ai cũng phải nhập trên máy của mình'}.</p>
+      <p class="story">${cap(COUNT)} kỷ vật, ${COUNT} chữ cái. Xếp lại cho đúng thì cửa mở. Mỗi người giữ gợi ý khác nhau${S.solo ? '' : ', và ai cũng phải nhập trên máy của mình'}.</p>
       <ul class="clues">${G.hints[S.me].map(t => `<li>${t}</li>`).join('')}</ul>
-      <div class="zone"><div class="slots word">${[0, 1, 2, 3, 4, 5].map(i => `<span>${q[i] != null ? G.letters[q[i]] : ''}</span>`).join('')}</div>
+      <div class="zone"><div class="slots word">${G.letters.map((_, i) => i).map(i => `<span>${q[i] != null ? G.letters[q[i]] : ''}</span>`).join('')}</div>
       <div class="tiles">${G.letters.map((c, i) => btn('tile', i, A.relic(G.stages[i].kind) + `<b>${c}</b>`, '', q.includes(i) ? 'disabled' : '')).join('')}</div>
       ${btn('clear', '', 'Xếp lại', 'second', q.length ? '' : 'disabled')}${frozen()}</div></div></section>`;
   }
   function end() {
     const t = S.end - S.at, m = t / 60000;
-    const rank = m < 12 ? 'Đội cứu hộ huyền thoại' : m < 17 ? 'Đội cứu hộ tinh nhuệ' : 'Vừa kịp giờ phát quà';
+    const rank = m < STAGES * 2 ? 'Đội cứu hộ huyền thoại' : m < STAGES * 2.8 ? 'Đội cứu hộ tinh nhuệ' : 'Vừa kịp giờ phát quà';
     return `<section class="home ending"><div class="copy"><h1>Ông già Noel đã được cứu!</h1>
       <p class="lead">Hoá ra Vua Băng bắt ông vì cả đời chưa từng nhận được món quà nào. Ông già Noel để lại cho Vua Băng một hộp quà, rồi cùng cả đội lên xe trượt.</p>
       <div class="card start"><h2>${rank}</h2><p class="result"><b>${clock(t)}</b><span>${S.name}, vé ${G.tickets.join(', ')}</span></p>${shelf()}
@@ -211,12 +247,12 @@
   const freeze = (sec, why) => { S.frozen = Date.now() + sec * 1000; ui = { why, key: ui.key, pos: ui.key && ui.key.slice(), miss: (ui.miss || 0) + 1 }; Sound.bad(); };
   const win = () => { S.won = true; ui = {}; Sound.good(); };
   function start(team, me, solo) {
-    G = P.game(team.seed, team.tickets);
+    G = P.game(team.seed, team.tickets, EVENT.games);
     S = { seed: team.seed, tickets: team.tickets, name: solo ? 'Chơi thử' : 'Đội ' + team.name, me, solo: !!solo, stage: 0, at: Date.now(), since: Date.now(), won: false, frozen: 0, end: 0 };
     if (solo) S.me = G.stages[0].op;
     ui = {}; view = 'play'; Sound.good();
   }
-  function goHome() { store.del('run2'); S = G = null; ui = {}; msg = ''; view = 'home'; if (location.hash) history.replaceState(null, '', location.href.split('#')[0]); }
+  function goHome() { store.del('run3'); S = G = null; ui = {}; msg = ''; view = 'home'; if (location.hash) history.replaceState(null, '', location.href.split('#')[0]); }
   function toLobby(n) {
     const team = teams().find(t => t.tickets.includes(n));
     if (!team) { msg = 'Số vé này không có trong danh sách. Kiểm tra lại số trên vé, hoặc hỏi người tổ chức.'; return; }
@@ -234,6 +270,7 @@
     if (!ui.key && a === d.key[0] && b === d.key[1]) { ui.key = [a, b]; ui.trail = []; Sound.bell(4); }
     if (ui.key && a === d.goal[0] && b === d.goal[1]) win();
   }
+  let showing = 0; // lần chiếu đèn hiện tại, để lần mới huỷ lần cũ
   const ACT = {
     board: () => { view = 'board'; },
     solo: () => {
@@ -251,7 +288,7 @@
       const d = G.stages[S.stage].data; ui.seq = [...(ui.seq || []), +v]; Sound.bell(+v);
       if (ui.seq.length === 7) ui.seq.every((x, i) => x === d.order[i]) ? win() : freeze(8, 'Tuần lộc vẫn ngủ. Sai thứ tự rồi.');
     },
-    clear: () => { ui.seq = []; ui.fin = []; },
+    clear: () => { ui.seq = []; ui.fin = []; ui.cut = []; ui.sent = []; },
     move,
     sus: v => { const q = ui.sel || []; ui.sel = q.includes(+v) ? q.filter(x => x !== +v) : q.length < 3 ? [...q, +v] : q; Sound.tap(); },
     accuse: () => {
@@ -288,11 +325,40 @@
     },
     tile: v => {
       ui.fin = [...(ui.fin || []), +v]; Sound.tap();
-      if (ui.fin.length === 6) ui.fin.map(i => G.letters[i]).join('') === G.word ? (S.end = Date.now(), ui = {}, Sound.win()) : freeze(5, 'Cánh cửa im lìm.');
+      if (ui.fin.length === STAGES) ui.fin.map(i => G.letters[i]).join('') === G.word ? (S.end = Date.now(), ui = {}, Sound.win()) : freeze(5, 'Cánh cửa im lìm.');
+    },
+    odd: v => { const q = ui.odd || []; ui.odd = q.includes(+v) ? q.filter(x => x !== +v) : q.length < 5 ? [...q, +v] : q; Sound.tap(); },
+    report: () => {
+      const c = G.stages[S.stage].data.changed, hit = ui.odd.filter(i => c.includes(i)).length;
+      hit === 5 ? win() : freeze(10, `Mới đúng ${hit} trong 5 quả châu.`);
+    },
+    rune: v => {
+      const d = G.stages[S.stage].data; ui.cut = [...(ui.cut || []), +v]; Sound.tap();
+      if (ui.cut.length === 6) ui.cut.every((x, i) => x === d.order[i]) ? win() : freeze(8, 'Cổng băng im lìm. Sai chữ hoặc sai thứ tự.');
+    },
+    send: v => {
+      const d = G.stages[S.stage].data; ui.sent = [...(ui.sent || []), +v]; Sound.tap();
+      if (ui.sent.length === 6) ui.sent.every((x, i) => x === d.answer[i]) ? win() : freeze(8, 'Ngọn tháp không trả lời. Sai món hoặc sai thứ tự.');
+    },
+    flash: () => {
+      const seq = G.stages[S.stage].data.seq, id = ++showing, all = () => document.querySelectorAll('.tower span');
+      const step = i => {
+        if (id !== showing || !$('.tower')) return;
+        all().forEach(x => x.classList.remove('lit'));
+        if (i === seq.length) return $('#tower').textContent = 'Hết tín hiệu';
+        $('#tower').textContent = 'Đang chiếu';
+        setTimeout(() => { if (id !== showing) return; $(`.tower [data-c="${seq[i]}"]`)?.classList.add('lit'); Sound.tap(); setTimeout(step, 850, i + 1); }, 350);
+      };
+      setTimeout(step, 50, 0);
+    },
+    wool: v => { const q = ui.wool || []; ui.wool = q.includes(+v) ? q.filter(x => x !== +v) : [...q, +v]; Sound.tap(); },
+    weave: () => {
+      const bad = G.stages[S.stage].data.answer.filter((x, i) => x !== +ui.wool.includes(i)).length;
+      bad ? freeze(10, `Hoạ tiết còn sai ${bad} ô.`) : win();
     },
     share: () => copy(`${S.name} đã giải cứu ông già Noel trong ${clock(S.end - S.at)}! Vé ${G.tickets.join(', ')}`, 'Đã chép'),
   };
-  const BLOCKED = ['bell', 'move', 'accuse', 'num', 'mode', 'power', 'dig', 'scan', 'tile', 'sus'];
+  const BLOCKED = ['bell', 'move', 'accuse', 'num', 'mode', 'power', 'dig', 'scan', 'tile', 'sus', 'odd', 'report', 'rune', 'send', 'wool', 'weave', 'clear'];
   function act(a, v) {
     if (S?.frozen > Date.now() && BLOCKED.includes(a)) return;
     const mark = () => view + (S ? S.stage + '' + S.won + S.end + !!ui.passing : ''), was = mark();
@@ -319,7 +385,7 @@
   }
   addEventListener('hashchange', route);
 
-  const run = store.get('run2');
-  if (run && Array.isArray(run.tickets) && Date.now() - run.at < HOLD && !run.end) { S = run; G = P.game(run.seed, run.tickets); view = 'play'; }
+  const run = store.get('run3');
+  if (run && Array.isArray(run.tickets) && Date.now() - run.at < HOLD && !run.end) { S = run; G = P.game(run.seed, run.tickets, EVENT.games); view = 'play'; }
   render(); route();
 })();
