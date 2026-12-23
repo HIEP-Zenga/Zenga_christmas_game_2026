@@ -19,7 +19,7 @@ Bảng chia đội để chiếu lên màn hình lớn: thêm `#bang-` và mã 4
 | Ngôi sao đỉnh thông | Chỉnh sáu dây đèn | Giữ các luật có thứ tự ưu tiên |
 | Quả cầu tuyết | Nhập số vào máy soát vé | Cách tính từ số vé của cả đội |
 
-Người mở khoá có đồng hồ đếm ngược ở mỗi màn (2 phút 30 đến 3 phút 30, sửa ở `LIMIT` trong `js/app.js`). Hết giờ thì phần đang làm dở bị xoá và đếm lại, đề giữ nguyên. Sau 4 phút ở một màn, người mở khoá có nút xin trợ giúp.
+Sau 4 phút ở một màn, người mở khoá có nút xin trợ giúp.
 
 ## Số vé và chia đội
 

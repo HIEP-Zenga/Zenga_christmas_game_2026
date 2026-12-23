@@ -64,31 +64,7 @@ const word = async (p, g) => { const used = []; for (const c of g.word) { const 
     await word(p, g); await p.waitForSelector('.ending'); console.log('Đạt: chơi thử một mình');
     await p.goto(url + '#bang-5678'); await p.waitForSelector('.board'); assert.match(await p.textContent('.drawn'), /5678/);
   };
-  // Hết giờ: xoá phần làm dở, giữ đề, giữ kỷ vật, giữ nút trợ giúp
-  const timeout = async () => {
-    const c = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
-    await p.clock.install(); await p.goto(url); await tap(p, 'solo', '');
-    const get = () => p.evaluate(() => JSON.parse(localStorage.getItem('noel:run2')));
-    const run = await get(), g = P.game(run.seed, run.tickets), left = async () => { const [m, s] = (await p.textContent('#due')).split(':'); return m * 60 + +s; };
-    const LIMIT = [150, 180, 150, 180, 210, 180];
-    const begin = [
-      d => tap(p, 'bell', d.order[0]),
-      d => { const [x, y] = d.start; return tap(p, 'move', Object.entries(P.DIRS).find(([, [a, b]]) => [x + a, y + b].join() in P.distances(d.walls, d.start) && !d.walls.includes(P.wallKey(x, y, a, b)))[0]); },
-      d => tap(p, 'sus', d.guilty[0]), d => tap(p, 'num', d.answer[0]), d => tap(p, 'mode', '0' + d.answer[0]), () => tap(p, 'dig', 5),
-    ];
-    for (const [k, st] of g.stages.entries()) {
-      const zone = () => p.$eval('.zone', e => e.innerHTML), clean = await zone();
-      assert(Math.abs(await left() - LIMIT[k]) <= 2, st.kind + ' sai mốc giờ'); await begin[k](st.data); assert.notStrictEqual(await zone(), clean);
-      await p.clock.runFor(LIMIT[k] * 1000 - 20e3); assert(await p.$('.count.low')); if (!k) await shot(p, 'count-low');
-      await p.clock.runFor(21e3); assert.match(await p.textContent('.ice'), /Hết giờ/); if (!k) await shot(p, 'timeup');
-      await p.clock.runFor(5e3); assert.strictEqual(await zone(), clean, st.kind + ' chưa về trạng thái đầu'); assert(await left() > LIMIT[k] - 6);
-      const now = await get(); assert.strictEqual(now.stage, k); assert.strictEqual(now.seed, run.seed); assert.strictEqual((await p.$$('.shelf .got')).length, k);
-      await p.clock.runFor(100e3); assert(await p.$('[data-a=help]'), 'mất nút trợ giúp'); await tap(p, 'help', ''); await wide(p, 'đếm giờ');
-      await solve(p, st); await p.waitForSelector('.won'); await p.clock.runFor(400e3); assert(await p.$('.won')); await tap(p, 'next', '');
-    }
-    await word(p, g); await p.waitForSelector('.ending'); console.log('Đạt: hết giờ ở cả 6 màn');
-  };
   const T = P.teams({ draw: '1234', tickets: EVENT.tickets });
-  await Promise.all([team(T[0], true), alone(), timeout(), ...T.slice(1).map(t => team(t, false))]);
+  await Promise.all([team(T[0], true), alone(), ...T.slice(1).map(t => team(t, false))]);
   assert.deepStrictEqual(errs, []); await b.close(); srv.close();
 })().catch(e => { console.error(e); process.exit(1); });

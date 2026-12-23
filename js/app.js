@@ -22,11 +22,6 @@
   const save = () => S && store.set('run2', S);
   // Mã chia đội đến từ link, mã QR trên bảng, hoặc do người chơi tự nhập
   let draw = /^\d{4}$/.test(store.get('draw')) ? store.get('draw') : '';
-  // Thời gian cho người mở khoá ở mỗi màn, tính bằng giây. Hết giờ thì làm lại màn đó, đề giữ nguyên.
-  const LIMIT = { bells: 150, maze: 180, elves: 150, scale: 180, wires: 210, tickets: 180 };
-  const limit = () => LIMIT[G.stages[S.stage].kind] * 1000;
-  const setDue = (wait = 0) => { if (S.stage < STAGES) S.due = Date.now() + wait + limit(); };
-  const timed = () => view === 'play' && !S.end && !S.won && S.stage < STAGES && (S.solo || G.stages[S.stage].op === S.me);
   const teams = () => P.teams({ draw, tickets: EVENT.tickets });
   const setDraw = d => { draw = d; store.set('draw', d); };
   const STAGES = 6, HELP = 4 * 60e3; // sau 4 phút ở một màn thì người mở khoá được xin trợ giúp
@@ -60,7 +55,7 @@
       <h1>Đội ${t.id}: ${t.name}</h1>
       <p>Bạn giữ vé số <b>${me}</b>. Tìm ${t.tickets.length > 3 ? 'ba' : 'hai'} người còn lại và ngồi gần nhau nhé.</p>
       <div class="team">${t.tickets.map((n, i) => `<div class="pick${i === ui.me ? ' on' : ''}">${A.elf(A.TEAM[i].e)}${A.ticket(n)}<small>${i === ui.me ? 'Bạn' : 'Đồng đội'}</small></div>`).join('')}</div>
-      <ul class="how"><li>Mỗi màn có một người mở khoá, những người khác giữ manh mối.</li><li>Người mở khoá có đồng hồ đếm ngược. Hết giờ thì màn đó làm lại từ đầu, đề không đổi.</li><li>Chỉ được nói, không giơ màn hình cho nhau xem.</li><li>Đủ đội thì đếm “ba, hai, một” rồi cùng bấm.</li></ul>
+      <ul class="how"><li>Mỗi màn có một người mở khoá, những người khác giữ manh mối.</li><li>Chỉ được nói, không giơ màn hình cho nhau xem.</li><li>Đủ đội thì đếm “ba, hai, một” rồi cùng bấm.</li></ul>
       <div class="row">${btn('go', '', 'Bắt đầu', 'main')}${btn('home', '', 'Không phải tôi', 'text')}</div>
     </div></section>`; };
 
@@ -73,8 +68,6 @@
     <div class="tools">${btn('mute', '', Sound.muted ? 'Bật tiếng' : 'Tắt tiếng', 'text')}${ui.quit ? btn('quit', 'yes', 'Thoát thật', 'text warn') + btn('quit', 'no', 'Ở lại', 'text') : btn('quit', '', 'Thoát', 'text')}</div></header>
     ${S.solo ? `<nav class="tabs" aria-label="Đổi vai">${A.TEAM.slice(0, G.n).map((t, i) => btn('seat', i, A.elf(t.e) + `<span><b>Vé ${G.tickets[i]}</b>${S.stage < STAGES ? (G.stages[S.stage].op === i ? 'mở khoá' : 'manh mối') : 'manh mối'}</span>`, S.me === i ? 'on' : '', `aria-pressed="${S.me === i}"`)).join('')}</nav>` : ''}`;
 
-  const dueLeft = () => Math.min(limit(), Math.max(0, S.due - Date.now()));
-  const count = () => { const t = dueLeft(); return `<div class="count${t <= 30e3 ? ' low' : ''}" role="timer"><span>Còn <b id="due">${clock(Math.ceil(t / 1000) * 1000)}</b></span><div><i id="duebar" style="width:${t / limit() * 100}%"></i></div></div>`; };
   const eq = (icons, e) => `<li class="eq">${e.plus.map(i => A.icon(P.ICONS[icons[i]].id)).join('<i>+</i>')}${e.minus.map(i => '<i>−</i>' + A.icon(P.ICONS[icons[i]].id)).join('')}<i>=</i><b>${e.sum}</b></li>`;
   const names = (icons, items) => [...new Set(items)].map(i => P.ICONS[icons[i]].name).join(', ');
 
@@ -135,7 +128,7 @@
     <div class="slots" aria-live="polite">${[0, 1, 2].map(i => `<span>${q[i] != null ? A.icon(P.ICONS[q[i]].id) : ''}</span>`).join('')}</div>
     <div class="icons">${P.ICONS.map((x, i) => btn('pass', i, A.icon(x.id) + `<small>${cap(x.name)}</small>`)).join('')}</div>${btn('passing', '', 'Quay lại manh mối', 'second')}</div></section>`; };
 
-  const frozen = () => { const t = (S.frozen || 0) - Date.now(); return t > 0 ? `<div class="ice" role="alert"><b>${ui.why || 'Chưa đúng.'}</b><span>${ui.out ? 'Bắt đầu lại sau' : 'Khoá đóng băng'} <i id="ice">${Math.ceil(t / 1000)}</i> giây. ${ui.out ? 'Đề vẫn như cũ, manh mối của đồng đội vẫn dùng được.' : 'Kiểm tra lại với đồng đội nhé.'}</span></div>` : ''; };
+  const frozen = () => { const t = (S.frozen || 0) - Date.now(); return t > 0 ? `<div class="ice" role="alert"><b>${ui.why || 'Chưa đúng.'}</b><span>Khoá đóng băng <i id="ice">${Math.ceil(t / 1000)}</i> giây. Kiểm tra lại với đồng đội nhé.</span></div>` : ''; };
 
   // Gợi ý mạnh cho đội bị kẹt, để cả sự kiện không phải chờ một đội
   const HELPS = {
@@ -167,7 +160,7 @@
     const st = G.stages[S.stage], R = RELICS[st.kind], h = P.handOf(st, G.n, S.me), op = h < 0;
     if (!op && !S.solo && ui.passing) return bar() + passPad();
     const lead = op ? 'Bạn là người mở khoá' : `Bạn giữ manh mối, vé ${G.tickets[st.op]} mở khoá`;
-    return `${bar()}<section class="stage"><div class="card main-card">${timed() ? count() : ''}<h1>${R.title}</h1><p class="role">${lead}</p><p class="story">${R.story}</p>
+    return `${bar()}<section class="stage"><div class="card main-card"><h1>${R.title}</h1><p class="role">${lead}</p><p class="story">${R.story}</p>
       <div class="zone">${op ? OP[st.kind](st.data) + frozen() : HAND[st.kind](st.data, h)}</div>${op ? help(st) : S.solo ? '' : `<div class="after"><p>Khi vé ${G.tickets[st.op]} báo đã mở được khoá:</p>${btn('passing', '1', 'Đồng đội đã mở khoá', 'main')}</div>`}</div></section>`;
   }
   function final() {
@@ -205,14 +198,6 @@
 
   function tick() {
     const t = $('#time'); if (t && S) t.textContent = clock(Date.now() - S.at);
-    if (S && timed()) {
-      const left = dueLeft(), sec = Math.ceil(left / 1000), d = $('#due');
-      if (left <= 0) timeUp();
-      else if (d) {
-        if (d.textContent !== clock(sec * 1000) && sec <= 5) Sound.tap();
-        d.textContent = clock(sec * 1000); $('#duebar').style.width = left / limit() * 100 + '%'; d.closest('.count').classList.toggle('low', sec <= 30);
-      }
-    }
     if (S?.frozen) {
       const left = S.frozen - Date.now(), i = $('#ice');
       if (left <= 0) { S.frozen = 0; save(); render(); } else if (i) i.textContent = Math.ceil(left / 1000);
@@ -223,16 +208,11 @@
 
   // ---------- Luật ----------
   const freeze = (sec, why) => { S.frozen = Date.now() + sec * 1000; ui = { why, sel: ui.sel, wires: ui.wires, locks: ui.locks, lock: ui.lock, key: ui.key, pos: ui.key && ui.key.slice(), miss: (ui.miss || 0) + 1 }; Sound.bad(); };
-  // Hết giờ: xoá phần đang làm dở của màn này. Kỷ vật đã có, đề và nút trợ giúp giữ nguyên.
-  function timeUp() {
-    S.frozen = Date.now() + 4000; setDue(4000);
-    ui = { why: 'Hết giờ! Màn này làm lại từ đầu.', out: true, miss: ui.miss }; Sound.bad(); save(); render();
-  }
   const win = () => { S.won = true; ui = {}; Sound.good(); };
   function start(team, me, solo) {
     G = P.game(team.seed, team.tickets);
     S = { seed: team.seed, tickets: team.tickets, name: solo ? 'Chơi thử' : 'Đội ' + team.name, me, solo: !!solo, stage: 0, at: Date.now(), since: Date.now(), won: false, frozen: 0, end: 0 };
-    setDue(); if (solo) S.me = G.stages[0].op;
+    if (solo) S.me = G.stages[0].op;
     ui = {}; view = 'play'; Sound.good();
   }
   function goHome() { store.del('run2'); S = G = null; ui = {}; msg = ''; view = 'home'; if (location.hash) history.replaceState(null, '', location.href.split('#')[0]); }
@@ -265,7 +245,7 @@
     mute: () => Sound.toggle(),
     quit: v => v === 'yes' ? goHome() : ui.quit = v !== 'no',
     seat: v => { S.me = +v; ui.quit = false; },
-    next: () => { S.stage++; S.won = false; S.frozen = 0; S.help = false; S.since = Date.now(); setDue(); ui = {}; if (S.solo && S.stage < STAGES) S.me = G.stages[S.stage].op; },
+    next: () => { S.stage++; S.won = false; S.frozen = 0; S.help = false; S.since = Date.now(); ui = {}; if (S.solo && S.stage < STAGES) S.me = G.stages[S.stage].op; },
     bell: v => {
       const d = G.stages[S.stage].data; ui.seq = [...(ui.seq || []), +v]; Sound.bell(+v);
       if (ui.seq.length === 7) ui.seq.every((x, i) => x === d.order[i]) ? win() : freeze(8, 'Tuần lộc vẫn ngủ. Sai thứ tự rồi.');
@@ -339,6 +319,6 @@
   addEventListener('hashchange', route);
 
   const run = store.get('run2');
-  if (run && Array.isArray(run.tickets) && Date.now() - run.at < HOLD && !run.end) { S = run; G = P.game(run.seed, run.tickets); view = 'play'; if (!S.due) setDue(); }
+  if (run && Array.isArray(run.tickets) && Date.now() - run.at < HOLD && !run.end) { S = run; G = P.game(run.seed, run.tickets); view = 'play'; }
   render(); route();
 })();
