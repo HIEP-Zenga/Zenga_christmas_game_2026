@@ -128,7 +128,7 @@
     <div class="slots" aria-live="polite">${[0, 1, 2].map(i => `<span>${q[i] != null ? A.icon(P.ICONS[q[i]].id) : ''}</span>`).join('')}</div>
     <div class="icons">${P.ICONS.map((x, i) => btn('pass', i, A.icon(x.id) + `<small>${cap(x.name)}</small>`)).join('')}</div>${btn('passing', '', 'Quay lại manh mối', 'second')}</div></section>`; };
 
-  const frozen = () => { const t = (S.frozen || 0) - Date.now(); return t > 0 ? `<div class="ice" role="alert"><b>${ui.why || 'Chưa đúng.'}</b><span>Khoá đóng băng <i id="ice">${Math.ceil(t / 1000)}</i> giây. Kiểm tra lại với đồng đội nhé.</span></div>` : ''; };
+  const frozen = () => { const t = (S.frozen || 0) - Date.now(); return t > 0 ? `<div class="ice" role="alert"><b>${ui.why || 'Chưa đúng.'}</b><i id="wait" aria-live="off">${Math.ceil(t / 1000)}</i><span>giây nữa được làm lại. Kiểm tra lại với đồng đội nhé.</span></div>` : ''; };
 
   // Gợi ý mạnh cho đội bị kẹt, để cả sự kiện không phải chờ một đội
   const HELPS = {
@@ -199,7 +199,7 @@
   function tick() {
     const t = $('#time'); if (t && S) t.textContent = clock(Date.now() - S.at);
     if (S?.frozen) {
-      const left = S.frozen - Date.now(), i = $('#ice');
+      const left = S.frozen - Date.now(), i = $('#wait');
       if (left <= 0) { S.frozen = 0; save(); render(); } else if (i) i.textContent = Math.ceil(left / 1000);
     }
     if (view === 'play' && !S.end && !S.won && S.stage < STAGES && !S.help && helpLeft() <= 0 && G.stages[S.stage].op === S.me && !$('[data-a=help]')) render();
@@ -207,7 +207,8 @@
   setInterval(tick, 300);
 
   // ---------- Luật ----------
-  const freeze = (sec, why) => { S.frozen = Date.now() + sec * 1000; ui = { why, sel: ui.sel, wires: ui.wires, locks: ui.locks, lock: ui.lock, key: ui.key, pos: ui.key && ui.key.slice(), miss: (ui.miss || 0) + 1 }; Sound.bad(); };
+  // Làm sai: chờ sec giây, phần đã nhập bị xoá. Riêng mê cung giữ chìa khoá đã nhặt.
+  const freeze = (sec, why) => { S.frozen = Date.now() + sec * 1000; ui = { why, key: ui.key, pos: ui.key && ui.key.slice(), miss: (ui.miss || 0) + 1 }; Sound.bad(); };
   const win = () => { S.won = true; ui = {}; Sound.good(); };
   function start(team, me, solo) {
     G = P.game(team.seed, team.tickets);
@@ -277,7 +278,7 @@
     scan: () => {
       const a = G.stages[S.stage].data.answer, bad = a.findIndex((x, i) => +ui.locks[i] !== x);
       if (bad < 0) return win();
-      ui.lock = bad; freeze(8, `Máy kẹt ở ổ ${bad + 1}. Tính lại từ ổ đó nhé.`);
+      freeze(8, `Máy kẹt ở ổ ${bad + 1}. Tính lại từ ổ đó nhé.`);
     },
     passing: v => { ui.passing = !!v; ui.pass = []; ui.passBad = false; },
     pass: v => {
