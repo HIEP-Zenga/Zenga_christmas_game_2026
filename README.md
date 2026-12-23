@@ -25,6 +25,8 @@ Sau 4 phút ở một màn, người mở khoá có nút xin trợ giúp.
 
 Sửa trong `js/event.js`: `tickets` là các số vé tham gia. Mỗi mã chia đội 4 chữ số ứng với một cách chia, nên cả nhóm phải dùng chung một mã. Không ghi tên người vì repo và trang chơi đều công khai. Không cần máy chủ: mã chia đội và số đội sinh ra toàn bộ câu đố, nên mọi máy cùng đội có cùng một ván. Đồng hồ chạy riêng trên từng máy.
 
+`chia-doi.html` là trang của người tổ chức để chia đội trước giờ chơi. Nội dung được mã hoá, cần mã mở khoá mới dùng được; mã không nằm trong repo.
+
 Mỗi lần sửa file trong `js/` hoặc `css/`, tăng số `?v=` trong `index.html` để máy người chơi không dùng bản cũ.
 
 ## Link chơi
