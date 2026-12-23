@@ -4,11 +4,11 @@ Game web giải đố hợp sức cho đội 3 người. Vua Băng bắt cóc ô
 
 ## Cách chơi
 
-1. Mỗi người mở game trên máy của mình và nhập số vé bốc thăm. Game báo đội và số vé của đồng đội.
+1. Mỗi người mở game trên máy của mình và nhập mã chia đội cùng số vé (quét QR trên bảng thì mã tự điền). Game báo đội và số vé của đồng đội.
 2. Cả đội đếm ba hai một rồi cùng bấm Bắt đầu.
 3. Mỗi màn có một người mở khoá, những người khác giữ manh mối. Chỉ được nói, không giơ màn hình.
 
-Bảng chia đội để chiếu lên màn hình lớn: thêm `#bang` vào cuối link. Muốn xem thử một mình thì bấm "Chơi thử một mình" (dùng số vé ngẫu nhiên và câu đố khác với các đội).
+Bảng chia đội để chiếu lên màn hình lớn: thêm `#bang-` và mã 4 chữ số vào cuối link, ví dụ `#bang-1234`. Muốn xem thử một mình thì bấm "Chơi thử một mình" (dùng số vé ngẫu nhiên và câu đố khác với các đội).
 
 | Kỷ vật | Người mở khoá | Người giữ manh mối |
 |---|---|---|
@@ -23,7 +23,7 @@ Sau 4 phút ở một màn, người mở khoá có nút xin trợ giúp.
 
 ## Số vé và chia đội
 
-Sửa trong `js/event.js`: `tickets` là các số vé tham gia, `draw` là lượt bốc (đổi số là chia đội lại). Không ghi tên người vì repo và trang chơi đều công khai. Không cần máy chủ: lượt bốc và số đội sinh ra toàn bộ câu đố, nên mọi máy cùng đội có cùng một ván. Đồng hồ chạy riêng trên từng máy.
+Sửa trong `js/event.js`: `tickets` là các số vé tham gia. Mỗi mã chia đội 4 chữ số ứng với một cách chia, nên cả nhóm phải dùng chung một mã. Không ghi tên người vì repo và trang chơi đều công khai. Không cần máy chủ: mã chia đội và số đội sinh ra toàn bộ câu đố, nên mọi máy cùng đội có cùng một ván. Đồng hồ chạy riêng trên từng máy.
 
 Mỗi lần sửa file trong `js/` hoặc `css/`, tăng số `?v=` trong `index.html` để máy người chơi không dùng bản cũ.
 

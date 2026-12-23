@@ -1,6 +1,6 @@
-// Cấu hình sự kiện. Chỉ dùng số vé, không ghi tên người, vì repo và trang chơi đều công khai.
+// Các số vé tham gia. Đội được chia theo mã chia đội (4 chữ số) mà người tổ chức công bố.
+// Chỉ dùng số vé, không ghi tên người, vì repo và trang chơi đều công khai.
 const EVENT = {
-  draw: 1, // đổi số này để bốc thăm chia đội lại
   tickets: [1, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21],
 };
 if (typeof module !== 'undefined') module.exports = EVENT;

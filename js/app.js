@@ -20,7 +20,10 @@
     del: k => { try { localStorage.removeItem('noel:' + k); } catch {} },
   };
   const save = () => S && store.set('run2', S);
-  const TEAMS = P.teams(EVENT);
+  // Mã chia đội đến từ link, mã QR trên bảng, hoặc do người chơi tự nhập
+  let draw = /^\d{4}$/.test(store.get('draw')) ? store.get('draw') : '';
+  const teams = () => P.teams({ draw, tickets: EVENT.tickets });
+  const setDraw = d => { draw = d; store.set('draw', d); };
   const STAGES = 6, HELP = 4 * 60e3; // sau 4 phút ở một màn thì người mở khoá được xin trợ giúp
   const cap = s => s[0].toUpperCase() + s.slice(1);
   const clock = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -32,9 +35,10 @@
       <h1>Giải cứu ông già Noel</h1>
       <p class="lead">Vua Băng đã bắt ông đi ngay trước đêm Giáng sinh. Mỗi người trong đội chỉ thấy một phần manh mối, nên muốn mở cửa lâu đài thì phải nói cho nhau nghe.</p>
       <div class="card start">
-        <form id="join"><label for="code">Số vé bốc thăm của bạn</label><div class="row"><input id="code" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="Ví dụ 12" value="${ui.code || ''}"><button class="main">Tìm đội</button></div></form>
+        <form id="join"><div class="pair"><div><label for="draw">Mã chia đội</label><input id="draw" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="4 chữ số" value="${ui.draw ?? draw}"></div>
+          <div><label for="code">Số vé của bạn</label><input id="code" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="Ví dụ 12" value="${ui.code || ''}"></div></div><button class="main">Tìm đội</button></form>
         ${msg ? `<p class="note" role="alert">${msg}</p>` : ''}
-        <div class="row links">${btn('board', '', 'Bảng chia đội', 'text')}${btn('solo', '', 'Chơi thử một mình', 'text')}</div>
+        <div class="row links">${draw ? btn('board', '', 'Xem bảng chia đội', 'text') : ''}${btn('solo', '', 'Chơi thử một mình', 'text')}</div>
       </div></div></section>`;
 
   function qr(text) {
@@ -44,8 +48,8 @@
     return A.svg(`-2 -2 ${n + 4} ${n + 4}`, `<path fill="#fff" d="M-2-2h${n + 4}v${n + 4}h-${n + 4}z"/><path fill="#3a0a1c" d="${d}"/>`, 'qr', 'Mã QR mở trò chơi');
   }
   const board = () => `<section class="lobby"><div class="card wide">
-      <div class="invite">${location.protocol === 'https:' && self === top ? qr(location.href.split('#')[0]) : ''}<div><h1>Bảng chia đội</h1><p>Tìm số vé của bạn, ngồi về đúng đội, rồi mở trò chơi trên máy của mình và nhập số vé.</p></div></div>
-      <ul class="board">${TEAMS.map(t => `<li><h2>${t.id}. ${t.name}</h2><div>${t.tickets.map(n => A.ticket(n)).join('')}</div></li>`).join('')}</ul>
+      <div class="invite">${location.protocol === 'https:' && self === top ? qr(location.href.split(/[?#]/)[0] + '#doi-' + draw) : ''}<div><h1>Bảng chia đội</h1><p>Tìm số vé của bạn và ngồi về đúng đội. Quét mã QR rồi nhập số vé, hoặc mở trò chơi và nhập mã chia đội.</p><p class="drawn">Mã chia đội <b>${draw}</b></p></div></div>
+      <ul class="board">${teams().map(t => `<li><h2>${t.id}. ${t.name}</h2><div>${t.tickets.map(n => A.ticket(n)).join('')}</div></li>`).join('')}</ul>
       ${btn('home', '', 'Quay lại', 'second')}</div></section>`;
   const lobby = () => { const t = ui.team, me = t.tickets[ui.me]; return `<section class="lobby"><div class="card">
       <h1>Đội ${t.id}: ${t.name}</h1>
@@ -210,9 +214,9 @@
     if (solo) S.me = G.stages[0].op;
     ui = {}; view = 'play'; Sound.good();
   }
-  function goHome() { store.del('run2'); S = G = null; ui = {}; msg = ''; view = 'home'; if (location.hash) location.hash = ''; }
+  function goHome() { store.del('run2'); S = G = null; ui = {}; msg = ''; view = 'home'; if (location.hash) history.replaceState(null, '', location.href.split('#')[0]); }
   function toLobby(n) {
-    const team = TEAMS.find(t => t.tickets.includes(n));
+    const team = teams().find(t => t.tickets.includes(n));
     if (!team) { msg = 'Số vé này không có trong danh sách. Kiểm tra lại số trên vé, hoặc hỏi người tổ chức.'; return; }
     ui = { team, me: team.tickets.indexOf(n) }; msg = ''; view = 'lobby';
   }
@@ -293,15 +297,22 @@
   }
   app.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) act(b.dataset.a, b.dataset.v); });
   app.addEventListener('submit', e => {
-    e.preventDefault(); ui.code = $('#code').value.replace(/\D/g, '');
-    if (ui.code) toLobby(+ui.code); else msg = 'Nhập số ghi trên vé của bạn.';
+    e.preventDefault(); ui.code = $('#code').value.replace(/\D/g, ''); ui.draw = $('#draw').value.replace(/\D/g, '');
+    if (ui.draw.length !== 4) msg = 'Mã chia đội gồm 4 chữ số, xem trên bảng chia đội.';
+    else if (!ui.code) msg = 'Nhập số ghi trên vé của bạn.';
+    else { setDraw(ui.draw); toLobby(+ui.code); }
     render(view === 'lobby');
   });
   addEventListener('keydown', e => {
     const k = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
     if (k && view === 'play' && $('.dir')) { e.preventDefault(); act('move', k); }
   });
-  function route() { if (location.hash === '#bang' && view === 'home') { view = 'board'; render(true); } }
+  // #doi-1234: vào game với mã chia đội. #bang-1234: mở bảng chia đội để chiếu.
+  function route() {
+    const m = /^#(doi|bang)-(\d{4})$/.exec(location.hash);
+    if (!m || (S && !S.solo && S.seed.startsWith(m[2] + ':'))) return;
+    setDraw(m[2]); S = G = null; ui = {}; msg = ''; view = m[1] === 'bang' ? 'board' : 'home'; render(true);
+  }
   addEventListener('hashchange', route);
 
   const run = store.get('run2');

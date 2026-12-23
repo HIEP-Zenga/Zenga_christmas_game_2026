@@ -40,10 +40,10 @@ const word = async (p, g) => { const used = []; for (const c of g.word) { const 
   const team = async (t, wrong) => {
     const g = P.game(t.seed, t.tickets), pic = wrong, ps = [];
     for (const [i, n] of t.tickets.entries()) {
-      const p = await open(...[[1280, 800], [390, 844], [360, 640], [768, 1024]][i], url); ps.push(p);
+      const p = await open(...[[1280, 800], [390, 844], [360, 640], [768, 1024]][i], i === 1 ? url + '#doi-1234' : url); ps.push(p);
       if (pic && i < 2) await shot(p, 'home-' + i);
-      if (pic && !i) { await p.fill('#code', '2'); await p.click('#join button'); await p.waitForSelector('.note'); await tap(p, 'board', ''); await wide(p, 'bảng'); await shot(p, 'board'); await tap(p, 'home', ''); }
-      await p.fill('#code', String(n)); await p.click('#join button'); await wide(p, 'đội'); if (!wrong && i < 2) await shot(p, 'team4-' + i); if (pic && i < 2) await shot(p, 'team-' + i);
+      if (pic && !i) { await p.fill('#code', '3'); await p.click('#join button'); await p.waitForSelector('.note'); await p.fill('#draw', '1234'); await p.fill('#code', '2'); await p.click('#join button'); await p.waitForSelector('.note'); await tap(p, 'board', ''); await wide(p, 'bảng'); await shot(p, 'board'); await tap(p, 'home', ''); }
+      if (i !== 1) await p.fill('#draw', '1234'); await p.fill('#code', String(n)); await p.click('#join button'); await wide(p, 'đội'); if (!wrong && i < 2) await shot(p, 'team4-' + i); if (pic && i < 2) await shot(p, 'team-' + i);
     }
     for (const p of ps) await tap(p, 'go', '');
     for (const [k, st] of g.stages.entries()) {
@@ -62,8 +62,9 @@ const word = async (p, g) => { const used = []; for (const c of g.word) { const 
     const run = await p.evaluate(() => JSON.parse(localStorage.getItem('noel:run2'))), g = P.game(run.seed, run.tickets);
     for (const [k, st] of g.stages.entries()) { if (!k) { await tap(p, 'seat', (st.op + 1) % 3); await shot(p, 'solo-hand'); await tap(p, 'seat', st.op); } await wide(p, 'thử'); await solve(p, st); await tap(p, 'next', ''); }
     await word(p, g); await p.waitForSelector('.ending'); console.log('Đạt: chơi thử một mình');
+    await p.goto(url + '#bang-5678'); await p.waitForSelector('.board'); assert.match(await p.textContent('.drawn'), /5678/);
   };
-  const T = P.teams(EVENT);
+  const T = P.teams({ draw: '1234', tickets: EVENT.tickets });
   await Promise.all([team(T[0], true), alone(), ...T.slice(1).map(t => team(t, false))]);
   assert.deepStrictEqual(errs, []); await b.close(); srv.close();
 })().catch(e => { console.error(e); process.exit(1); });

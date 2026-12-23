@@ -1,6 +1,6 @@
 // Chạy: node tests/puzzles.test.js [số ván]
 const assert = require('assert'), P = require('../js/puzzles.js'), EVENT = require('../js/event.js');
-const N = +process.argv[2] || 400, real = P.teams(EVENT), clues = {}; let slow = 0;
+const N = +process.argv[2] || 400, real = P.teams({ draw: '1234', tickets: EVENT.tickets }), clues = {}; let slow = 0;
 assert.deepStrictEqual(real.flatMap(t => t.tickets).sort((a, b) => a - b), EVENT.tickets, 'mỗi vé phải ở đúng một đội');
 assert(!EVENT.tickets.includes(2) && !EVENT.tickets.includes(8));
 for (let len = 3; len < 25; len++) { const t = P.teams({ draw: 5, tickets: [...Array(len).keys()].map(i => i + 1) }); assert.strictEqual(t.flatMap(x => x.tickets).length, len); if (len > 5) assert(t.every(x => x.tickets.length === 3 || x.tickets.length === 4)); }
