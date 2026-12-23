@@ -31,6 +31,10 @@ Làm sai thì phải chờ vài giây rồi làm lại màn đó từ đầu.
 
 Sửa danh sách `games` trong `js/event.js`: xoá bớt để chơi ngắn hơn, đổi chỗ để đổi thứ tự. Cần còn từ 6 đến 10 trò. Từ khoá cuối tự chọn cho vừa số trò. Đổi trước giờ chơi, vì mọi máy phải có cùng danh sách.
 
+## Debug
+
+Thêm `#debug` vào cuối link chơi để mở ván thử có thanh debug: nhảy tới trò bất kỳ, qua luôn trò đang mở, xem đáp án, bỏ chờ phạt. Bấm Thoát để tắt. Debug chỉ chạy trong ván chơi thử, ván thật của các đội không có.
+
 ## Số vé và chia đội
 
 Sửa trong `js/event.js`: `tickets` là các số vé tham gia. Mỗi mã chia đội 4 chữ số ứng với một cách chia, nên cả nhóm phải dùng chung một mã. Không ghi tên người vì repo và trang chơi đều công khai. Không cần máy chủ: mã chia đội và số đội sinh ra toàn bộ câu đố, nên mọi máy cùng đội có cùng một ván. Đồng hồ chạy riêng trên từng máy.

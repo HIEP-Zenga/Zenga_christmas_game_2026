@@ -217,6 +217,29 @@
       <div class="row">${btn('home', '', 'Về trang đầu', 'main')}${btn('share', '', ui.copied || 'Chép kết quả', 'second')}</div></div></div></section>`;
   }
 
+  // ---------- Debug ----------
+  // Mở bằng link #debug. Chỉ chạy trong ván chơi thử, nên ván thật của các đội không bỏ qua trò được.
+  const ANSWER = {
+    bells: d => d.order.map(i => P.BELLS[i].name).join(', '),
+    maze: d => `chìa khoá ở ${COLS[d.key[0]]}${d.key[1] + 1}, la bàn ở ${COLS[d.goal[0]]}${d.goal[1] + 1}`,
+    swap: d => 'ô ' + d.changed.map(i => cellName(i, 4)).join(', '),
+    elves: d => 'yêu tinh số ' + d.guilty.map(i => i + 1).join(', '),
+    runes: d => 'ô thứ ' + d.order.map(i => i + 1).join(', '),
+    scale: d => d.answer,
+    lights: d => d.answer.map(i => P.ICONS[i].name).join(', '),
+    wires: d => d.answer.map((m, i) => `dây ${i + 1} ${P.MODES[m]}`).join(', '),
+    knit: d => [0, 1, 2, 3, 4].map(y => `hàng ${y + 1}: ${row(d, y)}`).join('; '),
+    tickets: d => d.answer.map((x, i) => `ổ ${i + 1} là ${x}`).join(', '),
+  };
+  const debugging = () => view === 'play' && S?.debug && S.solo;
+  const debug = () => {
+    const st = G.stages[S.stage], here = S.end ? STAGES + 1 : S.stage;
+    const jump = (i, t, name) => btn('jump', i, t, here === i ? 'on' : '', `title="${name}" aria-label="Tới ${name}"`);
+    return `<aside class="debug" aria-label="Debug"><div><b>Debug</b>${G.stages.map((s, i) => jump(i, i + 1, RELICS[s.kind].title)).join('')}${jump(STAGES, 'Cửa', 'cửa phòng giam')}${jump(STAGES + 1, 'Kết', 'màn kết')}</div>
+      ${S.end ? '' : `<div>${st && !S.won ? btn('pass1', '', 'Qua trò này') + btn('aidnow', '', 'Trợ giúp') : ''}${S.frozen > Date.now() ? btn('thaw', '', 'Bỏ chờ phạt') : ''}${btn('answer', '', S.answer ? 'Ẩn đáp án' : 'Xem đáp án', S.answer ? 'on' : '')}</div>
+      ${S.answer ? `<p>${st ? ANSWER[st.kind](st.data) : G.word}</p>` : ''}`}</aside>`;
+  };
+
   // ---------- Vẽ lại ----------
   const mq = matchMedia('(max-width: 800px)');
   function render(focusTop) {
@@ -224,6 +247,7 @@
     const ended = view === 'play' && S.end, poster = view !== 'play' || ended;
     document.body.className = poster ? 'poster' : 'playing';
     app.innerHTML = view === 'home' ? home() : view === 'lobby' ? lobby() : view === 'board' ? board() : ended ? end() : play();
+    if (debugging()) app.insertAdjacentHTML('beforeend', debug());
     const free = !!ended, art = $('#scene');
     if (art.dataset.free !== String(free)) { art.innerHTML = A.scene(free); art.dataset.free = free; }
     art.setAttribute('viewBox', mq.matches ? '560 40 600 740' : '0 0 1200 800');
@@ -278,6 +302,11 @@
       start({ seed: 'thu:' + Math.floor(Math.random() * 1e9), tickets: bag }, 0, true);
     },
     home: goHome,
+    jump: v => { Object.assign(S, { stage: Math.min(+v, STAGES), end: +v > STAGES ? Date.now() : 0, won: false, frozen: 0, help: false, since: Date.now() }); ui = {}; if (S.stage < STAGES) S.me = G.stages[S.stage].op; },
+    pass1: () => { S.frozen = 0; win(); },
+    thaw: () => { S.frozen = 0; },
+    aidnow: () => { S.since = Date.now() - HELP; S.me = G.stages[S.stage].op; },
+    answer: () => { S.answer = !S.answer; },
     go: () => start(ui.team, ui.me),
     help: () => { S.help = true; },
     mute: () => Sound.toggle(),
@@ -359,7 +388,9 @@
     share: () => copy(`${S.name} đã giải cứu ông già Noel trong ${clock(S.end - S.at)}! Vé ${G.tickets.join(', ')}`, 'Đã chép'),
   };
   const BLOCKED = ['bell', 'move', 'accuse', 'num', 'mode', 'power', 'dig', 'scan', 'tile', 'sus', 'odd', 'report', 'rune', 'send', 'wool', 'weave', 'clear'];
+  const DEBUG = ['jump', 'pass1', 'thaw', 'aidnow', 'answer'];
   function act(a, v) {
+    if (DEBUG.includes(a) && !debugging()) return;
     if (S?.frozen > Date.now() && BLOCKED.includes(a)) return;
     const mark = () => view + (S ? S.stage + '' + S.won + S.end + !!ui.passing : ''), was = mark();
     ACT[a](v); if (view === 'play') save();
@@ -377,8 +408,9 @@
     const k = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
     if (k && view === 'play' && $('.dir')) { e.preventDefault(); act('move', k); }
   });
-  // #doi-1234: vào game với mã chia đội. #bang-1234: mở bảng chia đội để chiếu.
+  // #doi-1234: vào game với mã chia đội. #bang-1234: mở bảng chia đội để chiếu. #debug: ván chơi thử có nút bỏ qua trò.
   function route() {
+    if (location.hash === '#debug') { if (!S?.debug) { ACT.solo(); S.debug = true; save(); render(true); } return; }
     const m = /^#(doi|bang)-(\d{4})$/.exec(location.hash);
     if (!m || (S && !S.solo && S.seed.startsWith(m[2] + ':'))) return;
     setDraw(m[2]); S = G = null; ui = {}; msg = ''; view = m[1] === 'bang' ? 'board' : 'home'; render(true);

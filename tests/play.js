@@ -110,7 +110,26 @@ const word = async (p, g) => { const used = []; for (const c of g.word) { const 
     const ids = await p.$$eval('[id]', x => x.map(e => e.id)); assert.strictEqual(new Set(ids).size, ids.length, 'trùng id');
     await word(p, g); await p.waitForSelector('.ending'); console.log('Đạt: đếm lùi giờ phạt và xoá phần nhập sai, nửa ' + (half + 1));
   };
+  const debug = async () => {
+    const p = await open(390, 844, url + '#debug'); await p.waitForSelector('.debug'); await wide(p, 'debug'); await shot(p, 'debug-phone');
+    const at = () => p.evaluate(() => JSON.parse(localStorage.getItem('noel:run3'))), first = await at(), g = P.game(first.seed, first.tickets, EVENT.games);
+    await tap(p, 'answer', '');
+    for (const [i, st] of g.stages.entries()) { await tap(p, 'jump', i); assert.strictEqual((await at()).stage, i); assert((await p.textContent('.debug p')).length > 2); await tap(p, 'pass1', ''); await p.waitForSelector('.won'); await tap(p, 'next', ''); assert.strictEqual((await at()).stage, i + 1); }
+    assert.strictEqual(await p.textContent('.debug p'), g.word);
+    await tap(p, 'jump', EVENT.games.length + 1); await p.waitForSelector('.ending'); await wide(p, 'debug kết'); await shot(p, 'debug-end');
+    await tap(p, 'jump', 0); for (const i of [...g.stages[0].data.order].reverse()) await tap(p, 'bell', i); await p.waitForSelector('.ice'); await tap(p, 'thaw', ''); assert.strictEqual(await p.$('.ice'), null);
+    await tap(p, 'aidnow', ''); await tap(p, 'help', ''); await p.waitForSelector('.aid');
+    await p.reload(); await p.waitForSelector('.debug'); assert.strictEqual((await at()).seed, first.seed);
+    await tap(p, 'quit', ''); await tap(p, 'quit', 'yes'); await tap(p, 'solo', ''); assert.strictEqual(await p.$('.debug'), null, 'chơi thử thường không có debug');
+    // Ván thật: không có thanh debug, và nút giả chèn vào trang cũng không bỏ qua được trò
+    const q = await open(1280, 800, url + '#doi-1234'); await q.fill('#code', '3'); await q.click('#join button'); await tap(q, 'go', '');
+    const before = await q.evaluate(() => localStorage.getItem('noel:run3'));
+    await q.evaluate(() => { for (const a of ['jump', 'pass1', 'answer']) { const b = document.createElement('button'); b.dataset.a = a; b.dataset.v = '3'; document.querySelector('#app').append(b); b.click(); } });
+    assert.strictEqual(await q.evaluate(() => localStorage.getItem('noel:run3')), before); assert.strictEqual(await q.$('.debug'), null);
+    const w = await open(1280, 800, url + '#debug'); await w.waitForSelector('.debug'); await tap(w, 'jump', 2); await shot(w, 'debug-pc');
+    console.log('Đạt: debug chỉ có trong ván chơi thử');
+  };
   const T = P.teams({ draw: '1234', tickets: EVENT.tickets });
-  await Promise.all([team(T[0], true), alone(), penalty(0), penalty(1), ...T.slice(1).map(t => team(t, false))]);
+  await Promise.all([team(T[0], true), alone(), debug(), penalty(0), penalty(1), ...T.slice(1).map(t => team(t, false))]);
   assert.deepStrictEqual(errs, []); await b.close(); srv.close();
 })().catch(e => { console.error(e); process.exit(1); });
