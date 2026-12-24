@@ -59,7 +59,7 @@ const word = async (p, g) => { const used = []; for (const c of g.word) { const 
         await tap(w, 'flash', ''); await w.waitForSelector('.lit'); await shot(w, 'den-nhay'); await w.waitForFunction(() => document.querySelector('#tower').textContent === 'Hết tín hiệu');
         assert.deepStrictEqual(await w.evaluate(() => seen), st.data.seq);
       }
-      if (wrong && k === 1) { await o.evaluate(() => { const s = JSON.parse(sessionStorage.getItem('noel:run4')); s.since -= 5 * 60e3; sessionStorage.setItem('noel:run4', JSON.stringify(s)); }); await o.reload(); await tap(o, 'help', ''); await o.waitForSelector('.aid'); await shot(o, 'help'); }
+      if (wrong && k === 1) { await o.evaluate(() => { const s = JSON.parse(sessionStorage.getItem('noel:run5')); s.since -= 5 * 60e3; sessionStorage.setItem('noel:run5', JSON.stringify(s)); }); await o.reload(); await tap(o, 'help', ''); await o.waitForSelector('.aid'); await shot(o, 'help'); }
       await solve(o, st, wrong); await o.waitForSelector('.won');
       for (const [i, p] of ps.entries()) if (i !== st.op) { assert.strictEqual(await p.$('.icons'), null, 'phần nhập mật khẩu không được hiện cùng manh mối'); await tap(p, 'passing', '1'); if (pic && !k) { for (let q = 0; q < 3; q++) await tap(p, 'pass', (st.pass[q] + 1) % 8); await p.waitForSelector('.note'); await shot(p, 'pass-' + i); } await wide(p, 'mật khẩu'); for (const c of st.pass) await tap(p, 'pass', c); await p.waitForSelector('.won'); }
       for (const p of ps) await tap(p, 'next', '');
@@ -69,7 +69,7 @@ const word = async (p, g) => { const used = []; for (const c of g.word) { const 
   };
   const alone = async () => {
     const p = await open(390, 844, url); await tap(p, 'solo', '');
-    const run = await p.evaluate(() => JSON.parse(sessionStorage.getItem('noel:run4'))), g = P.game(run.seed, run.tickets, EVENT.games);
+    const run = await p.evaluate(() => JSON.parse(sessionStorage.getItem('noel:run5'))), g = P.game(run.seed, run.tickets, EVENT.games);
     for (const [k, st] of g.stages.entries()) { if (!k) { await tap(p, 'seat', (st.op + 1) % 3); await shot(p, 'solo-hand'); await tap(p, 'seat', st.op); } await wide(p, 'thử'); await solve(p, st); await tap(p, 'next', ''); }
     await word(p, g); await p.waitForSelector('.ending'); console.log('Đạt: chơi thử một mình');
     await p.goto(url + '#bang-5678'); await p.waitForSelector('.board'); assert.match(await p.textContent('.drawn'), /5678/);
@@ -77,7 +77,7 @@ const word = async (p, g) => { const used = []; for (const c of g.word) { const 
   // Làm sai ở từng màn: số giây phạt phải chạy lùi, hết giờ thì phần đã nhập bị xoá
   const penalty = async half => { // chia hai nửa chạy song song cho nhanh
     const p = await open(390, 844, url); await tap(p, 'solo', '');
-    const run = await p.evaluate(() => JSON.parse(sessionStorage.getItem('noel:run4'))), g = P.game(run.seed, run.tickets, EVENT.games);
+    const run = await p.evaluate(() => JSON.parse(sessionStorage.getItem('noel:run5'))), g = P.game(run.seed, run.tickets, EVENT.games);
     const wait = async (sec, name) => {
       await p.waitForSelector('.ice'); await p.waitForTimeout(1300); await shot(p, 'phat-' + name); const seen = [];
       for (let n; (n = await p.evaluate(() => document.querySelector('.ice i')?.textContent)) != null; await p.waitForTimeout(100)) if (seen.at(-1) !== +n) seen.push(+n);
@@ -112,7 +112,7 @@ const word = async (p, g) => { const used = []; for (const c of g.word) { const 
   };
   const debug = async () => {
     const p = await open(390, 844, url + '#debug'); await p.waitForSelector('.debug'); await wide(p, 'debug'); await shot(p, 'debug-phone');
-    const at = () => p.evaluate(() => JSON.parse(sessionStorage.getItem('noel:run4'))), first = await at(), g = P.game(first.seed, first.tickets, EVENT.games);
+    const at = () => p.evaluate(() => JSON.parse(sessionStorage.getItem('noel:run5'))), first = await at(), g = P.game(first.seed, first.tickets, EVENT.games);
     await tap(p, 'answer', '');
     for (const [i, st] of g.stages.entries()) { await tap(p, 'jump', i); assert.strictEqual((await at()).stage, i); assert((await p.textContent('.debug p')).length > 2); await tap(p, 'pass1', ''); await p.waitForSelector('.won'); await tap(p, 'next', ''); assert.strictEqual((await at()).stage, i + 1); }
     assert.strictEqual(await p.textContent('.debug p'), g.word);
@@ -123,9 +123,9 @@ const word = async (p, g) => { const used = []; for (const c of g.word) { const 
     await tap(p, 'quit', ''); await tap(p, 'quit', 'yes'); await tap(p, 'solo', ''); assert.strictEqual(await p.$('.debug'), null, 'chơi thử thường không có debug');
     // Ván thật: không có thanh debug, và nút giả chèn vào trang cũng không bỏ qua được trò
     const q = await open(1280, 800, url + '#doi-1234'); await q.fill('#code', '3'); await q.click('#join button'); await tap(q, 'go', '');
-    const before = await q.evaluate(() => sessionStorage.getItem('noel:run4'));
+    const before = await q.evaluate(() => sessionStorage.getItem('noel:run5'));
     await q.evaluate(() => { for (const a of ['jump', 'pass1', 'answer']) { const b = document.createElement('button'); b.dataset.a = a; b.dataset.v = '3'; document.querySelector('#app').append(b); b.click(); } });
-    assert.strictEqual(await q.evaluate(() => sessionStorage.getItem('noel:run4')), before); assert.strictEqual(await q.$('.debug'), null);
+    assert.strictEqual(await q.evaluate(() => sessionStorage.getItem('noel:run5')), before); assert.strictEqual(await q.$('.debug'), null);
     const w = await open(1280, 800, url + '#debug'); await w.waitForSelector('.debug'); await tap(w, 'jump', 2); await shot(w, 'debug-pc');
     console.log('Đạt: debug chỉ có trong ván chơi thử');
   };
@@ -133,7 +133,7 @@ const word = async (p, g) => { const used = []; for (const c of g.word) { const 
   const together = async () => {
     const T1 = P.teams({ draw: '1234', tickets: EVENT.tickets })[1], g = P.game(T1.seed, T1.tickets, EVENT.games), link = url + '#doi-1234';
     const enter = async (p, n) => { await p.fill('#code', String(n)); await p.click('#join button'); await p.waitForSelector('.seal'); const s = await p.$$eval('.seal small', x => x.map(e => e.textContent).join()); await tap(p, 'go', ''); return s; };
-    const step = p => p.textContent('.step'), jumpTo = (p, k) => p.evaluate(k => { const s = JSON.parse(sessionStorage.getItem('noel:run4')); s.stage = k; s.won = false; for (const t of [sessionStorage, localStorage]) t.setItem('noel:run4', JSON.stringify(s)); }, k);
+    const step = p => p.textContent('.step'), jumpTo = (p, k) => p.evaluate(k => { const s = JSON.parse(sessionStorage.getItem('noel:run5')); s.stage = k; s.won = false; for (const t of [sessionStorage, localStorage]) t.setItem('noel:run5', JSON.stringify(s)); }, k);
     // 1. Quét lại QR khi máy còn ván dở: phải hỏi, chọn chơi từ đầu thì về trò 1
     const a = await open(390, 844, link); await enter(a, T1.tickets[0]); await jumpTo(a, 2);
     const a2 = await a.context().newPage(); await a2.goto(link); await a2.waitForSelector('[data-a=resume]'); await shot(a2, 'van-do'); await tap(a2, 'fresh', ''); assert.strictEqual(await a2.inputValue('#draw'), '1234'); await enter(a2, T1.tickets[0]); assert.strictEqual(await step(a2), 'Trò 1/' + EVENT.games.length);

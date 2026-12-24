@@ -23,8 +23,8 @@
     set: (k, v) => { try { localStorage.setItem('noel:' + k, JSON.stringify(v)); } catch {} },
     del: k => { try { localStorage.removeItem('noel:' + k); } catch {} },
   };
-  const BUILD = 9; // phải bằng số trong version.txt và ?v= của index.html
-  const RUN = 'run4'; // đổi tên khi đổi câu đố hay thứ tự trò, để ván dở của bản cũ không chạy tiếp
+  const BUILD = 10; // phải bằng số trong version.txt và ?v= của index.html
+  const RUN = 'run5'; // đổi tên khi đổi câu đố hay thứ tự trò, để ván dở của bản cũ không chạy tiếp
   // Ván đang chơi giữ theo từng thẻ, nên tải lại trang không lấy nhầm ván của thẻ khác. localStorage chỉ để cứu ván khi thẻ bị đóng.
   const tab = {
     get: k => { try { return JSON.parse(sessionStorage.getItem('noel:' + k)); } catch { return null; } },
