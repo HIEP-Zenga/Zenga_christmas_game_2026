@@ -23,7 +23,16 @@
     set: (k, v) => { try { localStorage.setItem('noel:' + k, JSON.stringify(v)); } catch {} },
     del: k => { try { localStorage.removeItem('noel:' + k); } catch {} },
   };
-  const save = () => S && store.set('run3', S);
+  const BUILD = 9; // phải bằng số trong version.txt và ?v= của index.html
+  const RUN = 'run4'; // đổi tên khi đổi câu đố hay thứ tự trò, để ván dở của bản cũ không chạy tiếp
+  // Ván đang chơi giữ theo từng thẻ, nên tải lại trang không lấy nhầm ván của thẻ khác. localStorage chỉ để cứu ván khi thẻ bị đóng.
+  const tab = {
+    get: k => { try { return JSON.parse(sessionStorage.getItem('noel:' + k)); } catch { return null; } },
+    set: (k, v) => { try { sessionStorage.setItem('noel:' + k, JSON.stringify(v)); } catch {} },
+    del: k => { try { sessionStorage.removeItem('noel:' + k); } catch {} },
+  };
+  const save = () => { if (S) { tab.set(RUN, S); if (!S.solo) store.set(RUN, S); } };
+  let old = null; // ván dở tìm thấy trên máy, phải hỏi rồi mới chơi tiếp
   // Mã chia đội đến từ link, mã QR trên bảng, hoặc do người chơi tự nhập
   let draw = /^\d{4}$/.test(store.get('draw')) ? store.get('draw') : '';
   const teams = () => P.teams({ draw, tickets: EVENT.tickets });
@@ -53,16 +62,21 @@
     return A.svg(`-2 -2 ${n + 4} ${n + 4}`, `<path fill="#fff" d="M-2-2h${n + 4}v${n + 4}h-${n + 4}z"/><path fill="#3a0a1c" d="${d}"/>`, 'qr', 'Mã QR mở trò chơi');
   }
   const board = () => `<section class="lobby"><div class="card wide">
-      <div class="invite">${location.protocol === 'https:' && self === top ? qr(location.href.split(/[?#]/)[0] + '#doi-' + draw) : ''}<div><h1>Bảng chia đội</h1><p>Tìm số vé của bạn và ngồi về đúng đội. Quét mã QR rồi nhập số vé, hoặc mở trò chơi và nhập mã chia đội.</p><p class="drawn">Mã chia đội <b>${draw}</b></p></div></div>
+      <div class="invite">${location.protocol === 'https:' && self === top ? qr(location.href.split(/[?#]/)[0] + '?v=' + BUILD + '#doi-' + draw) : ''}<div><h1>Bảng chia đội</h1><p>Tìm số vé của bạn và ngồi về đúng đội. Quét mã QR rồi nhập số vé, hoặc mở trò chơi và nhập mã chia đội.</p><p class="drawn">Mã chia đội <b>${draw}</b></p></div></div>
       <ul class="board">${teams().map(t => `<li><h2>${t.id}. ${t.name}</h2><div>${t.tickets.map(n => A.ticket(n)).join('')}</div></li>`).join('')}</ul>
       ${btn('home', '', 'Quay lại', 'second')}</div></section>`;
   const lobby = () => { const t = ui.team, me = t.tickets[ui.me]; return `<section class="lobby"><div class="card">
       <h1>Đội ${t.id}: ${t.name}</h1>
       <p>Bạn giữ vé số <b>${me}</b>. Tìm ${t.tickets.length > 3 ? 'ba' : 'hai'} người còn lại và ngồi gần nhau nhé.</p>
       <div class="team">${t.tickets.map((n, i) => `<div class="pick${i === ui.me ? ' on' : ''}">${A.elf(A.TEAM[i].e)}${A.ticket(n)}<small>${i === ui.me ? 'Bạn' : 'Đồng đội'}</small></div>`).join('')}</div>
+      <div class="seal"><h2>${t.tickets.length > 3 ? 'Bốn' : 'Ba'} máy phải hiện ba hình giống nhau</h2><div class="slots">${P.seal([t.seed, BUILD, EVENT.games]).map(i => `<span>${A.icon(P.ICONS[i].id)}<small>${cap(P.ICONS[i].name)}</small></span>`).join('')}</div><p class="small">Máy nào khác hình hoặc không có hình thì đóng trang, quét lại mã QR rồi mới chơi.</p></div>
       <ul class="how"><li>Mỗi màn có một người mở khoá, những người khác giữ manh mối.</li><li>Chỉ được nói, không giơ màn hình cho nhau xem.</li><li>Đủ đội thì đếm “ba, hai, một” rồi cùng bấm.</li></ul>
       <div class="row">${btn('go', '', 'Bắt đầu', 'main')}${btn('home', '', 'Không phải tôi', 'text')}</div>
     </div></section>`; };
+
+  const resume = () => `<section class="lobby"><div class="card"><h1>Máy này đang có ván dở</h1>
+      <p>${old.name}, vé <b>${old.tickets[old.me]}</b>, đang ở ${old.stage < STAGES ? `trò ${old.stage + 1}/${STAGES}` : 'cửa phòng giam'}.</p><p>Chỉ chơi tiếp nếu cả đội cũng đang ở ván đó. Đội bắt đầu ván mới thì chọn chơi từ đầu.</p>
+      <div class="row">${btn('fresh', '', 'Chơi từ đầu', 'main')}${btn('resume', '', 'Chơi tiếp ván dở', 'second')}</div></div></section>`;
 
   // ---------- Màn chơi ----------
   const shelf = () => `<ol class="shelf" aria-label="Kỷ vật Giáng sinh">${G.stages.map((s, i) => {
@@ -155,6 +169,15 @@
     wires: (d, h) => `<p class="do">Làm từng dây một, dây 1 ở trên cùng. Với mỗi dây, cả đội dò <b>từ luật 1 đến luật 6</b>. Gặp luật đầu tiên khớp thì để dây theo luật đó rồi chuyển sang dây tiếp theo, không xét các luật sau nữa.</p><p class="tip"><b>Ví dụ</b> Dây 3 khớp cả luật 2 và luật 4 thì theo luật 2. Dây nào không khớp luật nào từ 1 đến 5 thì theo luật 6.</p><ul class="clues">${d.hands[h].map(x => `<li><b>Luật ${x.n}</b> ${cap(x.text)}: <b>${P.MODES[x.mode]}</b></li>`).join('')}</ul>`,
     tickets: d => `<p class="do">Mỗi người giữ cách tính một ổ, tính lần lượt từ ổ 1. Hỏi nhau số vé rồi đọc kết quả cho người mở khoá.</p><ul class="clues"><li><b>Ổ ${S.me + 1}</b> ${d.cards[S.me]}</li></ul>`,
   };
+  const slots = q => `<div class="slots" aria-live="polite">${[0, 1, 2].map(i => `<span>${q[i] != null ? A.icon(P.ICONS[q[i]].id) : ''}</span>`).join('')}</div>`;
+  const pad = () => `<div class="icons">${P.ICONS.map((x, i) => btn('pass', i, A.icon(x.id) + `<small>${cap(x.name)}</small>`)).join('')}</div>`;
+  const syncLink = () => S.solo ? '' : btn('sync', '1', 'Lệch trò với đồng đội?', 'text lost');
+  // Máy đi trước đọc ba biểu tượng của trò vừa xong, máy đi sau bấm vào là tới đúng chỗ đó
+  const syncPad = () => { const last = S.stage - (S.won ? 0 : 1); return `<section class="stage"><div class="card pass"><h1>Đưa cả đội về cùng một trò</h1>
+    <p>Máy bạn đang ở <b>${S.stage < STAGES ? `trò ${S.stage + 1}/${STAGES}, ${RELICS[G.stages[S.stage].kind].title}` : 'cửa phòng giam'}</b>. Hỏi đồng đội đang ở trò số mấy.</p>
+    ${last >= 0 ? `<div class="tell"><h2>Bạn đang ở trò sau đồng đội</h2><p>Đọc ba biểu tượng của trò ${last + 1} cho họ bấm.</p><div class="slots">${G.stages[last].pass.map(i => `<span>${A.icon(P.ICONS[i].id)}<small>${cap(P.ICONS[i].name)}</small></span>`).join('')}</div>${btn('back', '', 'Hoặc lùi máy này lại một trò', 'text')}</div>` : ''}
+    ${S.stage < STAGES ? `<h2>Bạn đang ở trò trước đồng đội</h2><p>Nhờ họ mở mục này, đọc ba biểu tượng rồi bấm ở đây.</p>${ui.passBad ? '<p class="note" role="alert">Chưa khớp. Nhờ đồng đội đọc lại từ đầu nhé.</p>' : ''}${slots(ui.pass || [])}${pad()}` : ''}
+    ${btn('sync', '', 'Quay lại', 'second')}</div></section>`; };
   const passPad = () => { const q = ui.pass || []; return `<section class="stage"><div class="card pass"><h1>Nhận kỷ vật</h1><p class="role">Vé ${G.tickets[G.stages[S.stage].op]} đọc, bạn bấm</p><p>Bấm ba biểu tượng theo đúng thứ tự đồng đội đọc.</p>${ui.passBad ? '<p class="note" role="alert">Chưa khớp. Nhờ đồng đội đọc lại từ đầu nhé.</p>' : ''}
     <div class="slots" aria-live="polite">${[0, 1, 2].map(i => `<span>${q[i] != null ? A.icon(P.ICONS[q[i]].id) : ''}</span>`).join('')}</div>
     <div class="icons">${P.ICONS.map((x, i) => btn('pass', i, A.icon(x.id) + `<small>${cap(x.name)}</small>`)).join('')}</div>${btn('passing', '', 'Quay lại manh mối', 'second')}</div></section>`; };
@@ -185,19 +208,20 @@
 
   function won() {
     const st = G.stages[S.stage], R = RELICS[st.kind], op = S.me === st.op;
-    return `<section class="card won">${A.relic(st.kind, 'big')}<h1>${R.name}</h1><p>${R.got}</p>
+    return `<section class="card won">${A.relic(st.kind, 'big')}<p class="step">Xong trò ${S.stage + 1}/${STAGES}</p>${ui.moved ? '<p class="note" role="status">Máy bạn vừa chuyển sang trò này cho khớp với đội.</p>' : ''}<h1>${R.name}</h1><p>${R.got}</p>
       <p>Trên kỷ vật khắc chữ <b class="letter">${G.letters[S.stage]}</b></p>
       ${op && !S.solo ? `<div class="tell"><h2>Đọc cho đồng đội ba biểu tượng này</h2><p>Bảo họ bấm nút “Đồng đội đã mở khoá” trước.</p><div class="slots">${st.pass.map(i => `<span>${A.icon(P.ICONS[i].id)}<small>${cap(P.ICONS[i].name)}</small></span>`).join('')}</div></div>` : ''}
-      ${btn('next', '', op && !S.solo ? 'Mọi người nhập xong, đi tiếp' : 'Đi tiếp', 'main')}</section>`;
+      ${btn('next', '', op && !S.solo ? 'Mọi người nhập xong, đi tiếp' : 'Đi tiếp', 'main')}${syncLink()}</section>`;
   }
   function play() {
+    if (ui.sync && !S.solo) return bar() + syncPad();
     if (S.stage >= STAGES) return bar() + final();
     if (S.won) return bar() + won();
     const st = G.stages[S.stage], R = RELICS[st.kind], h = P.handOf(st, G.n, S.me), op = h < 0;
     if (!op && !S.solo && ui.passing) return bar() + passPad();
     const lead = op ? 'Bạn là người mở khoá' : `Bạn giữ manh mối, vé ${G.tickets[st.op]} mở khoá`;
-    return `${bar()}<section class="stage"><div class="card main-card"><h1>${R.title}</h1><p class="role">${lead}</p><p class="story">${R.story}</p>
-      <div class="zone">${op ? OP[st.kind](st.data) + frozen() : HAND[st.kind](st.data, h)}</div>${op ? help(st) : S.solo ? '' : `<div class="after"><p>Khi vé ${G.tickets[st.op]} báo đã mở được khoá:</p>${btn('passing', '1', 'Đồng đội đã mở khoá', 'main')}</div>`}</div></section>`;
+    return `${bar()}<section class="stage"><div class="card main-card"><p class="step">Trò ${S.stage + 1}/${STAGES}</p><h1>${R.title}</h1><p class="role">${lead}</p><p class="story">${R.story}</p>
+      <div class="zone">${op ? OP[st.kind](st.data) + frozen() : HAND[st.kind](st.data, h)}</div>${op ? help(st) : S.solo ? '' : `<div class="after"><p>Khi vé ${G.tickets[st.op]} báo đã mở được khoá:</p>${btn('passing', '1', 'Đồng đội đã mở khoá', 'main')}</div>`}${syncLink()}</div></section>`;
   }
   function final() {
     const q = ui.fin || [];
@@ -206,7 +230,7 @@
       <ul class="clues">${G.hints[S.me].map(t => `<li>${t}</li>`).join('')}</ul>
       <div class="zone"><div class="slots word">${G.letters.map((_, i) => i).map(i => `<span>${q[i] != null ? G.letters[q[i]] : ''}</span>`).join('')}</div>
       <div class="tiles">${G.letters.map((c, i) => btn('tile', i, A.relic(G.stages[i].kind) + `<b>${c}</b>`, '', q.includes(i) ? 'disabled' : '')).join('')}</div>
-      ${btn('clear', '', 'Xếp lại', 'second', q.length ? '' : 'disabled')}${frozen()}</div></div></section>`;
+      ${btn('clear', '', 'Xếp lại', 'second', q.length ? '' : 'disabled')}${frozen()}</div>${syncLink()}</div></section>`;
   }
   function end() {
     const t = S.end - S.at, m = t / 60000;
@@ -246,7 +270,7 @@
     const act = document.activeElement?.dataset, key = act?.a && [act.a, act.v];
     const ended = view === 'play' && S.end, poster = view !== 'play' || ended;
     document.body.className = poster ? 'poster' : 'playing';
-    app.innerHTML = view === 'home' ? home() : view === 'lobby' ? lobby() : view === 'board' ? board() : ended ? end() : play();
+    app.innerHTML = view === 'home' ? home() : view === 'lobby' ? lobby() : view === 'board' ? board() : view === 'resume' ? resume() : ended ? end() : play();
     if (debugging()) app.insertAdjacentHTML('beforeend', debug());
     const free = !!ended, art = $('#scene');
     if (art.dataset.free !== String(free)) { art.innerHTML = A.scene(free); art.dataset.free = free; }
@@ -276,7 +300,7 @@
     if (solo) S.me = G.stages[0].op;
     ui = {}; view = 'play'; Sound.good();
   }
-  function goHome() { store.del('run3'); S = G = null; ui = {}; msg = ''; view = 'home'; if (location.hash) history.replaceState(null, '', location.href.split('#')[0]); }
+  function goHome() { tab.del(RUN); if (!S?.solo) store.del(RUN); old = null; S = G = null; ui = {}; msg = ''; view = 'home'; if (location.hash) history.replaceState(null, '', location.href.split('#')[0]); }
   function toLobby(n) {
     const team = teams().find(t => t.tickets.includes(n));
     if (!team) { msg = 'Số vé này không có trong danh sách. Kiểm tra lại số trên vé, hoặc hỏi người tổ chức.'; return; }
@@ -308,6 +332,10 @@
     aidnow: () => { S.since = Date.now() - HELP; S.me = G.stages[S.stage].op; },
     answer: () => { S.answer = !S.answer; },
     go: () => start(ui.team, ui.me),
+    resume: () => { S = old; old = null; G = P.game(S.seed, S.tickets, EVENT.games); ui = {}; view = 'play'; },
+    fresh: () => { const h = location.hash; goHome(); if (h) history.replaceState(null, '', h); },
+    sync: v => { ui = v ? { sync: true } : {}; },
+    back: () => { S.stage -= S.won ? 0 : 1; Object.assign(S, { won: false, frozen: 0, help: false, since: Date.now() }); ui = {}; },
     help: () => { S.help = true; },
     mute: () => Sound.toggle(),
     quit: v => v === 'yes' ? goHome() : ui.quit = v !== 'no',
@@ -350,7 +378,11 @@
     pass: v => {
       ui.passBad = false;
       const q = [...(ui.pass || []), +v]; ui.pass = q; Sound.tap();
-      if (q.length === 3) q.every((x, i) => x === G.stages[S.stage].pass[i]) ? win() : (ui.pass = [], ui.passBad = true, Sound.bad());
+      if (q.length < 3) return;
+      // Mật khẩu của trò sau nghĩa là máy này đang chậm hơn đội: chuyển thẳng tới trò đó
+      const k = G.stages.findIndex((st, i) => i >= S.stage && st.pass.join() === q.join());
+      if (k < 0) { ui.pass = []; ui.passBad = true; return Sound.bad(); }
+      const moved = k !== S.stage; S.stage = k; S.frozen = 0; S.help = false; win(); ui.moved = moved;
     },
     tile: v => {
       ui.fin = [...(ui.fin || []), +v]; Sound.tap();
@@ -392,7 +424,7 @@
   function act(a, v) {
     if (DEBUG.includes(a) && !debugging()) return;
     if (S?.frozen > Date.now() && BLOCKED.includes(a)) return;
-    const mark = () => view + (S ? S.stage + '' + S.won + S.end + !!ui.passing : ''), was = mark();
+    const mark = () => view + (S ? S.stage + '' + S.won + S.end + !!ui.passing + !!ui.sync : ''), was = mark();
     ACT[a](v); if (view === 'play') save();
     render(was !== mark());
   }
@@ -401,8 +433,10 @@
     e.preventDefault(); ui.code = $('#code').value.replace(/\D/g, ''); ui.draw = $('#draw').value.replace(/\D/g, '');
     if (ui.draw.length !== 4) msg = 'Mã chia đội gồm 4 chữ số, xem trên bảng chia đội.';
     else if (!ui.code) msg = 'Nhập số ghi trên vé của bạn.';
-    else { setDraw(ui.draw); toLobby(+ui.code); }
-    render(view === 'lobby');
+    else { // chắc chắn đang ở bản mới nhất rồi mới cho vào đội
+      const mine = ui; latest().then(ok => { if (!ok || ui !== mine || view !== 'home') return; setDraw(ui.draw); toLobby(+ui.code); render(view === 'lobby'); }); return;
+    }
+    render();
   });
   addEventListener('keydown', e => {
     const k = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
@@ -412,12 +446,25 @@
   function route() {
     if (location.hash === '#debug') { if (!S?.debug) { ACT.solo(); S.debug = true; save(); render(true); } return; }
     const m = /^#(doi|bang)-(\d{4})$/.exec(location.hash);
+    if (m && m[1] === 'doi' && view === 'resume' && old.seed.startsWith(m[2] + ':')) { setDraw(m[2]); return; }
     if (!m || (S && !S.solo && S.seed.startsWith(m[2] + ':'))) return;
-    setDraw(m[2]); S = G = null; ui = {}; msg = ''; view = m[1] === 'bang' ? 'board' : 'home'; render(true);
+    setDraw(m[2]); S = G = old = null; ui = {}; msg = ''; view = m[1] === 'bang' ? 'board' : 'home'; render(true);
   }
   addEventListener('hashchange', route);
 
-  const run = store.get('run3');
-  if (run && Array.isArray(run.tickets) && Date.now() - run.at < HOLD && !run.end) { S = run; G = P.game(run.seed, run.tickets, EVENT.games); view = 'play'; }
-  render(); route();
+  // Hỏi bản đang phát hành. Trang này cũ hơn thì tự tải bản mới; ván đang chơi trong thẻ vẫn còn.
+  async function latest() {
+    if (!location.protocol.startsWith('http')) return true;
+    let v; try { v = +(await (await fetch('version.txt?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout?.(4000) })).text()); } catch { return true; }
+    if (!(v > BUILD)) return true;
+    if (tab.get('to') === v) { if (view === 'home') { msg = 'Máy đang giữ bản cũ của trò chơi. Đóng trang này rồi mở lại link hoặc quét lại mã QR.'; render(); } return false; }
+    tab.set('to', v); location.replace(location.pathname + '?v=' + v + location.hash); if (new URL(location.href).searchParams.get('v') === String(v)) location.reload(); return false;
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && view !== 'play') latest(); });
+  addEventListener('pageshow', e => { if (e.persisted && view !== 'play') latest(); });
+
+  const alive = r => r && Array.isArray(r.tickets) && Date.now() - r.at < HOLD && !r.end, run = tab.get(RUN), saved = store.get(RUN);
+  if (alive(run)) { S = run; G = P.game(run.seed, run.tickets, EVENT.games); view = 'play'; }
+  else if (alive(saved)) { old = saved; view = 'resume'; }
+  render(); route(); latest();
 })();

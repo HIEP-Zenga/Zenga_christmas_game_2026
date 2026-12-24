@@ -307,13 +307,18 @@ const Puzzles = (() => {
       const r = rngFor(`${seed}:${kind}`), op = (lead + i) % n;
       return { kind, op, data: make[kind](r, n - 1, tickets), pass: Array.from({ length: 3 }, () => int(r, ICONS.length)) };
     });
+    // Mật khẩu mỗi trò một khác, để máy bị lệch nhận ra đồng đội đang ở trò nào
+    const used = new Set(), rp = rngFor(seed + ':pass');
+    for (const st of stages) { while (used.has(st.pass.join())) st.pass = Array.from({ length: 3 }, () => int(rp, ICONS.length)); used.add(st.pass.join()); }
     const r = rngFor(seed + ':final'), words = WORDS.filter(x => x.w.length === kinds.length), word = words[int(r, words.length)];
     let letters; do letters = shuffle(r, [...word.w]); while (letters.join('') === word.w);
     return { seed, n, tickets, stages, letters, word: word.w, hints: deal(shuffle(r, word.hints), n) };
   }
+  // Ba hình đối chiếu trước khi chơi: khác đội, khác bản hoặc khác danh sách trò thì ra hình khác
+  const seal = text => { const r = rngFor('dau:' + text); return Array.from({ length: 3 }, () => int(r, ICONS.length)); };
   // Thứ tự của người chơi trong nhóm giữ manh mối ở một màn (-1 nếu là người mở khoá)
   const handOf = (stage, n, me) => me === stage.op ? -1 : (me - stage.op - 1 + n) % n;
 
-  return { BELLS, ICONS, HATS, COATS, SCARVES, DIRS, LAMPS, PLUGS, MODES, DECOR, FLASH, KINDS, WORDS, ALL, runsOf, knitSolve, teams, game, handOf, wallKey, distances };
+  return { BELLS, ICONS, HATS, COATS, SCARVES, DIRS, LAMPS, PLUGS, MODES, DECOR, FLASH, KINDS, WORDS, ALL, runsOf, knitSolve, teams, game, seal, handOf, wallKey, distances };
 })();
 if (typeof module !== 'undefined') module.exports = Puzzles;

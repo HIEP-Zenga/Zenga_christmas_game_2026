@@ -41,7 +41,9 @@ Sửa trong `js/event.js`: `tickets` là các số vé tham gia. Mỗi mã chia 
 
 `chia-doi.html` là trang của người tổ chức để chia đội trước giờ chơi. Nội dung được mã hoá, cần mã mở khoá mới dùng được; mã không nằm trong repo.
 
-Mỗi lần sửa file trong `js/` hoặc `css/`, tăng số `?v=` trong `index.html` để máy người chơi không dùng bản cũ.
+Mỗi lần sửa game, tăng cùng một số ở ba chỗ: `version.txt`, `BUILD` trong `js/app.js` và `?v=` trong `index.html`. Máy đang giữ bản cũ thấy số mới thì tự tải lại. Đổi câu đố hay thứ tự trò thì đổi thêm tên `RUN` trong `js/app.js` để ván dở cũ không chạy tiếp.
+
+Trước khi bắt đầu, mọi máy trong đội phải hiện ba hình giống nhau. Trong ván, nút "Lệch trò với đồng đội?" đưa cả đội về cùng một trò.
 
 ## Link chơi
 

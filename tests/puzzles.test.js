@@ -26,11 +26,14 @@ for (const [seed, tk] of cases) {
   assert.deepStrictEqual(l.seq.map((x, i) => l.hands.slice(1).flatMap(h => h.tabs).find(t => t.odd === (i % 2 === 0)).map[x]), l.answer); assert(l.hands.every(h => h.seq || h.tabs.length));
   const lines = [...q.rows, ...q.cols]; assert.deepStrictEqual(P.knitSolve(q.rows, q.cols), q.answer, seed + ' len'); assert.deepStrictEqual(q.hands.flat().map(x => x.runs), lines); assert(q.hands.every(h => h.length));
   assert.deepStrictEqual(g.stages.map(x => x.kind), P.KINDS);
+  assert.strictEqual(new Set(g.stages.map(x => x.pass.join())).size, g.stages.length, seed + ' trùng mật khẩu');
   const cnt = tk.map((_, i) => g.stages.filter(x => x.op === i).length); assert(Math.max(...cnt) - Math.min(...cnt) <= 1);
   assert(new Set(g.stages.map(x => x.op)).size === tk.length);
   assert.strictEqual([...g.letters].sort().join(), [...g.word].sort().join()); assert(g.hints.every(h => h.length));
 }
 for (let len = 6; len <= 10; len++) { const ws = P.WORDS.filter(x => x.w.length === len); assert(ws.length >= 3 && ws.every(x => x.hints.length === 4), 'từ ' + len); const g = P.game('x', [1, 3, 4], P.KINDS.slice(0, len)); assert.strictEqual(g.word.length, len); assert.strictEqual(g.stages.length, len); }
 assert(EVENT.games.length >= 6 && EVENT.games.length <= 10 && new Set(EVENT.games).size === EVENT.games.length && EVENT.games.every(k => P.KINDS.includes(k)), 'danh sách trò trong event.js');
+const fs = require('fs'), rd = f => fs.readFileSync(require('path').join(__dirname, '..', f), 'utf8'), ver = rd('version.txt').trim();
+assert(rd('js/app.js').includes(`BUILD = ${ver};`) && [...rd('index.html').matchAll(/\?v=(\d+)/g)].every(x => x[1] === ver), 'số bản trong version.txt, app.js, index.html phải bằng nhau');
 console.log(`Đạt: ${cases.length} ván, mỗi ván một đáp án. Dựng ván lâu nhất ${slow} ms. Số manh mối chuông:`, clues);
 console.log(real.map(t => `${t.id}. ${t.name}: ${t.tickets.join(', ')}`).join('\n'));
